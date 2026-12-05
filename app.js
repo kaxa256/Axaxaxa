@@ -2,7 +2,7 @@ import { CONFIG, DEFAULT_CATEGORIES, PAGE_META } from './config.js';
 import { supabase } from './supabase.js';
 import { getInitialSession, listenAuthChanges, signIn, signUp, requestPasswordReset, updatePassword, signOut, authAvailable } from './auth.js';
 import { loadStore, saveStore, createEmptyStore, isValidAmount } from './storage.js';
-import { $, $$, money, numberID, formatDate, localISODate, toast, confirmDialog, logError, refreshIcons, element, emptyState, debounce, installMicroInteractions } from './ui.js';
+import { $, $$, money, numberID, formatDate, localISODate, toast, confirmDialog, logError, refreshIcons, element, emptyState, debounce } from './ui.js';
 import { saveTransaction, deleteTransaction, activeTransactions, findTransaction } from './transactions.js';
 import { getCategories, addCategory, removeCategory } from './categories.js';
 import { saveGoal, deleteGoal, adjustGoal, activeGoals, goalHistory } from './savings.js';
@@ -30,6 +30,7 @@ let syncAgain = false;
 
 const pageIds = ['dashboard', 'transactions', 'savings', 'analytics', 'settings'];
 const today = () => localISODate(new Date());
+const cssColor = (token, fallback) => getComputedStyle(document.documentElement).getPropertyValue(token).trim() || fallback;
 
 function applyTheme() {
   document.documentElement.dataset.theme = themeMode;
@@ -94,7 +95,7 @@ async function runScheduledSync() {
   syncAgain = false;
   try {
     await syncNow(activeUser, store, userKey, setSyncStatus);
-    if (currentPage) renderPage(currentPage, { preserveScroll: true });
+    if (currentPage) renderPage(currentPage);
   } catch (error) {
     logError('sinkronisasi otomatis', error);
     setSyncStatus('error');
@@ -118,7 +119,7 @@ async function manualSync() {
   syncRunning = true;
   try {
     await syncNow(activeUser, store, userKey, setSyncStatus);
-    renderPage(currentPage, { preserveScroll: true });
+    renderPage(currentPage);
     toast('Sinkronisasi selesai.');
   } catch (error) {
     logError('sinkronisasi manual', error);
@@ -138,12 +139,42 @@ function afterMutation(message) {
 
 function showAuthScreen() {
   $('#app-shell').hidden = true;
+  $('#app-shell').classList.remove('menu-open');
+  $('#sidebar').classList.remove('mobile-open');
+  $('#mobile-menu-button')?.setAttribute('aria-expanded', 'false');
   $('#auth-screen').hidden = false;
   activeUser = null;
   userKey = 'guest';
   store = createEmptyStore();
   setSyncStatus('local');
   renderAuth('login');
+}
+
+async function handleLogout() {
+  if (!activeUser) {
+    const confirmed = await confirmDialog('Kembali ke halaman login?', 'Mode lokal akan ditutup. Data yang tersimpan di perangkat ini tetap aman.', 'Kembali ke login');
+    if (!confirmed) return;
+    showAuthScreen();
+    toast('Mode lokal ditutup.');
+    return;
+  }
+
+  const confirmed = await confirmDialog(
+    'Keluar dari akun?',
+    `Anda akan keluar dari ${activeUser.email || 'akun ini'} pada perangkat ini. Data yang sudah tersinkron tetap tersimpan.`,
+    'Ya, keluar'
+  );
+  if (!confirmed) return;
+
+  try {
+    await signOut();
+  } catch (error) {
+    logError('logout', error);
+    toast('Sesi belum berhasil dihapus. Coba lagi.', 'error');
+    return;
+  }
+  showAuthScreen();
+  toast('Anda telah keluar dari akun.');
 }
 
 async function activateUser(user) {
@@ -277,6 +308,8 @@ function setPage(page) {
   $('#page-eyebrow').textContent = eyebrow;
   $('#page-title').textContent = title;
   $('#sidebar').classList.remove('mobile-open');
+  $('#app-shell').classList.remove('menu-open');
+  $('#mobile-menu-button')?.setAttribute('aria-expanded', 'false');
   renderPage(page);
 }
 
@@ -348,11 +381,9 @@ function periodControl(prefix, value, onChange) {
   return wrap;
 }
 
-function renderPage(page, { preserveScroll = false } = {}) {
+function renderPage(page) {
   const target = $(`#page-${page}`);
   if (!target) return;
-  const scrollX = preserveScroll ? window.scrollX : 0;
-  const scrollY = preserveScroll ? window.scrollY : 0;
   destroyCharts();
   target.replaceChildren();
   if (page === 'dashboard') renderDashboard(target);
@@ -361,8 +392,6 @@ function renderPage(page, { preserveScroll = false } = {}) {
   if (page === 'analytics') renderAnalytics(target);
   if (page === 'settings') renderSettings(target);
   refreshIcons(target);
-  // Sinkronisasi cloud tidak boleh memindahkan posisi baca pengguna.
-  if (preserveScroll) window.scrollTo(scrollX, scrollY);
 }
 
 function renderDashboard(target) {
@@ -402,7 +431,7 @@ function renderDashboard(target) {
   chartsGrid.append(cashflow, categoryPanel); target.append(chartsGrid);
   const series = buildCashflowSeries(selected, range);
   if (selected.length) renderChart('dash-cashflow-chart', 'bar', series.labels, [
-    { label: 'Pemasukan', data: series.income, backgroundColor: '#16A34A' },
+    { label: 'Pemasukan', data: series.income, backgroundColor: cssColor('--success', '#39856A') },
     { label: 'Pengeluaran', data: series.expense, backgroundColor: '#DC2626' }
   ]).catch((error) => logError('grafik dashboard', error));
   else cashflow.querySelector('.chart-wrap').replaceWith(emptyState('chart-no-axes-column-increasing', 'Belum ada data', 'Transaksi pada periode ini akan muncul di sini.'));
@@ -801,18 +830,18 @@ function renderAnalytics(target) {
   if (selected.length) {
     const cash = buildCashflowSeries(selected, range);
     renderChart('analytics-bar-chart', 'bar', cash.labels, [
-      { label: 'Pemasukan', data: cash.income, backgroundColor: '#16A34A' },
+      { label: 'Pemasukan', data: cash.income, backgroundColor: cssColor('--success', '#39856A') },
       { label: 'Pengeluaran', data: cash.expense, backgroundColor: '#DC2626' }
     ]).catch((error) => logError('grafik analisis arus kas', error));
   } else grid.children[0].querySelector('.chart-wrap').replaceWith(emptyState('chart-column', 'Belum ada data', 'Transaksi akan membentuk grafik ini.'));
   const balance = buildBalanceSeries(store, range);
-  if (store.transactions.length || store.savings_history.length) renderChart('analytics-balance-chart', 'line', balance.labels, [{ label: 'Saldo tersedia', data: balance.values, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,.10)' }]).catch((error) => logError('grafik saldo', error));
+  if (store.transactions.length || store.savings_history.length) renderChart('analytics-balance-chart', 'line', balance.labels, [{ label: 'Saldo tersedia', data: balance.values, borderColor: cssColor('--primary', '#668879') }]).catch((error) => logError('grafik saldo', error));
   else grid.children[1].querySelector('.chart-wrap').replaceWith(emptyState('chart-line', 'Belum ada data', 'Grafik saldo muncul setelah ada transaksi.'));
   const category = buildExpenseCategories(selected);
   if (category.length) renderChart('analytics-doughnut-chart', 'doughnut', category.map((item) => item.name), [{ label: 'Pengeluaran', data: category.map((item) => Number(item.value)) }]).catch((error) => logError('grafik kategori analisis', error));
   else grid.children[2].querySelector('.chart-wrap').replaceWith(emptyState('chart-pie', 'Belum ada pengeluaran', 'Belum ada kategori untuk dibandingkan.'));
   const savings = buildSavingsSeries(store, range);
-  if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,.10)' }]).catch((error) => logError('grafik tabungan', error));
+  if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: cssColor('--success', '#39856A') }]).catch((error) => logError('grafik tabungan', error));
   else grid.children[3].querySelector('.chart-wrap').replaceWith(emptyState('piggy-bank', 'Belum ada riwayat', 'Tambahkan dana ke target untuk melihat progres.'));
 }
 
@@ -827,6 +856,9 @@ function renderSettings(target) {
   const themeSelect = element('select', 'select-control'); [['system', 'Sistem'], ['light', 'Terang'], ['dark', 'Gelap']].forEach(([v, label]) => { const option = element('option', '', label); option.value = v; option.selected = themeMode === v; themeSelect.append(option); }); themeSelect.addEventListener('change', () => { themeMode = themeSelect.value; applyTheme(); }); themeRow.append(themeInfo, themeSelect); account.append(themeRow);
   const syncInfo = element('div', 'notice-strip'); const infoIcon = document.createElement('i'); infoIcon.setAttribute('data-lucide', 'shield-check'); syncInfo.append(infoIcon, element('span', '', 'Sinkronisasi menggabungkan record berdasarkan UUID. Perubahan pada record yang sama memakai updated_at terbaru; penghapusan memakai soft delete. Kegagalan jaringan tidak menghapus cache lokal.'));
   account.append(syncInfo);
+  const accountActions = element('div', 'settings-logout-actions');
+  accountActions.append(makeButton(activeUser ? 'Keluar dari akun' : 'Kembali ke halaman login', 'log-out', activeUser ? 'btn btn-danger btn-block' : 'btn btn-secondary btn-block', 'settings-logout'));
+  account.append(accountActions);
 
   const backup = element('section', 'card setting-card'); backup.append(element('h3', '', 'Backup dan ekspor'), element('p', '', 'Simpan salinan data Anda secara berkala. Restore akan memvalidasi data dan menggabungkannya, bukan menghapus data lama.'));
   const buttons = element('div'); buttons.style.display = 'grid'; buttons.style.gridTemplateColumns = 'repeat(2,minmax(0,1fr))'; buttons.style.gap = '8px';
@@ -865,6 +897,7 @@ async function handleSettingsAction(event) {
     if (action === 'settings-sync') {
       if (activeUser) await manualSync(); else { renderAuth('login'); $('#auth-screen').hidden = false; $('#app-shell').hidden = true; }
     }
+    if (action === 'settings-logout') await handleLogout();
     if (action === 'backup-json') backupJson(store);
     if (action === 'restore-json') $('#restore-file-input').click();
     if (action === 'export-csv') exportCsv(store);
@@ -922,12 +955,12 @@ async function handleRestoreFile(event) {
 function bindGlobalEvents() {
   $$('[data-page]').forEach((button) => button.addEventListener('click', () => setPage(button.dataset.page)));
   $('#theme-button').addEventListener('click', cycleTheme);
-  $('#mobile-menu-button').addEventListener('click', () => $('#sidebar').classList.toggle('mobile-open'));
-  $('#logout-button').addEventListener('click', async () => {
-    if (!activeUser) { showAuthScreen(); return; }
-    try { await signOut(); } catch (error) { logError('logout', error); toast('Logout cloud gagal. Coba lagi setelah koneksi tersedia.', 'error'); return; }
-    showAuthScreen(); toast('Anda telah keluar.');
+  $('#mobile-menu-button').addEventListener('click', () => {
+    const open = $('#sidebar').classList.toggle('mobile-open');
+    $('#app-shell').classList.toggle('menu-open', open);
+    $('#mobile-menu-button').setAttribute('aria-expanded', String(open));
   });
+  $('#logout-button').addEventListener('click', handleLogout);
   $('#account-button').addEventListener('click', () => {
     const detail = activeUser?.email || 'Mode lokal';
     if (window.Swal) window.Swal.fire({ title: 'Akun aktif', text: detail, confirmButtonText: 'Tutup' });
@@ -938,7 +971,6 @@ function bindGlobalEvents() {
 }
 
 async function initialize() {
-  installMicroInteractions();
   bindGlobalEvents();
   applyTheme();
   try {

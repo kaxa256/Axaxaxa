@@ -62,8 +62,11 @@ export function installMicroInteractions() {
   document.documentElement.dataset.microInteractions = 'ready';
   // Ripple dibuat dari elemen span, bukan HTML dari input pengguna.
   document.addEventListener('pointerdown', (event) => {
+    // Pada layar sentuh, jangan membuat node ripple saat pengguna sedang scroll.
+    // Feedback sentuh tetap tersedia lewat :active, toast, dan haptic ringan.
+    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const target = event.target.closest('button, .btn, .nav-link, .mobile-nav-link');
-    if (!target || target.disabled || event.pointerType === 'mouse' && event.button !== 0) return;
+    if (!target || target.disabled || event.button !== 0) return;
     const rect = target.getBoundingClientRect();
     const diameter = Math.max(rect.width, rect.height) * 1.35;
     const ripple = document.createElement('span');

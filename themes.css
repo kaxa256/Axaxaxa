@@ -19,9 +19,9 @@
   --danger-soft: #FCEBEC;
   --warning: #B7791F;
   --warning-soft: #FFF4D9;
-  --shadow-sm: 0 3px 12px rgba(24, 73, 43, .055);
-  --shadow-md: 0 16px 42px rgba(24, 73, 43, .11);
-  --shadow-glass: 0 18px 55px rgba(20, 91, 49, .10), inset 0 1px 0 rgba(255,255,255,.72);
+  --shadow-sm: 0 1px 5px rgba(24, 73, 43, .045);
+  --shadow-md: 0 5px 16px rgba(24, 73, 43, .075);
+  --shadow-glass: 0 3px 10px rgba(20, 91, 49, .055), inset 0 1px 0 rgba(255,255,255,.5);
   --radius-sm: 11px;
   --radius-md: 18px;
   --radius-lg: 24px;
@@ -47,9 +47,9 @@
   --danger-soft: #48252A;
   --warning: #F3C66B;
   --warning-soft: #443719;
-  --shadow-sm: 0 3px 14px rgba(0,0,0,.18);
-  --shadow-md: 0 16px 42px rgba(0,0,0,.28);
-  --shadow-glass: 0 18px 55px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.045);
+  --shadow-sm: 0 1px 5px rgba(0,0,0,.14);
+  --shadow-md: 0 5px 16px rgba(0,0,0,.22);
+  --shadow-glass: 0 3px 10px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.035);
 }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
@@ -60,7 +60,7 @@
     --primary: #55C982; --primary-strong: #79D99B; --primary-soft: #183D29;
     --success: #65D994; --success-soft: #173D29; --danger: #FF8585;
     --danger-soft: #48252A; --warning: #F3C66B; --warning-soft: #443719;
-    --shadow-sm: 0 3px 14px rgba(0,0,0,.18); --shadow-md: 0 16px 42px rgba(0,0,0,.28);
-    --shadow-glass: 0 18px 55px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.045);
+    --shadow-sm: 0 1px 5px rgba(0,0,0,.14); --shadow-md: 0 5px 16px rgba(0,0,0,.22);
+    --shadow-glass: 0 3px 10px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.035);
   }
 }

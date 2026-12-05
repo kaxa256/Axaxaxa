@@ -26,8 +26,8 @@ let syncTimer = null;
 let syncRunning = false;
 let syncAgain = false;
 
-// Cloud modules are loaded lazily so the login UI can render before the external
-// Supabase SDK/CDN finishes loading. auth.js and supabase.js remain unchanged.
+// Cloud modules load only when needed. The auth screen is rendered immediately,
+// so a slow Supabase SDK/CDN cannot leave the login card blank.
 let supabase = null;
 let authApi = null;
 let cloudModulesPromise = null;
@@ -1004,8 +1004,6 @@ function bindGlobalEvents() {
 async function initialize() {
   bindGlobalEvents();
   applyTheme();
-
-  // Render immediately: never leave the auth card blank while a CDN import is pending.
   showAuthScreen();
   try {
     const auth = await loadCloudModules();

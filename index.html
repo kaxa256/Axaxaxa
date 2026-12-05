@@ -3,20 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F7F9FC">
+  <meta name="theme-color" content="#F3FAF8">
   <meta name="description" content="PERSONAL FINANCE — aplikasi pengelolaan keuangan pribadi yang ringan dan aman.">
   <title>PERSONAL FINANCE</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="responsive.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/dayjs.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/dayjs@1.11.23/locale/id.js"></script>
-  <script defer src="https://unpkg.com/lucide@1.87.0/dist/umd/lucide.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
+  <!-- Optional visual libraries load independently; they never hold the login UI. -->
+  <script async src="https://unpkg.com/lucide@1.87.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons?.()"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -39,9 +37,9 @@
       </a>
       <div class="sidebar-caption">MENU UTAMA</div>
       <nav class="main-nav" aria-label="Navigasi utama">
-        <button class="nav-link active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
+        <button class="nav-link active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Home</span></button>
         <button class="nav-link" data-page="transactions"><i data-lucide="arrow-left-right"></i><span>Transaksi</span></button>
-        <button class="nav-link" data-page="savings"><i data-lucide="piggy-bank"></i><span>Tabungan</span></button>
+        <button class="nav-link" data-page="savings"><i data-lucide="vault"></i><span>Tabungan</span></button>
         <button class="nav-link" data-page="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analisis</span></button>
         <button class="nav-link" data-page="settings"><i data-lucide="settings-2"></i><span>Pengaturan</span></button>
       </nav>
@@ -50,18 +48,17 @@
           <span class="sync-dot" id="sidebar-sync-dot"></span>
           <div><b id="sidebar-sync-title">Mode lokal</b><small id="sidebar-sync-copy">Data tersimpan di perangkat</small></div>
         </div>
-        <button class="nav-link logout-link" id="logout-button"><i data-lucide="log-out"></i><span>Keluar</span></button>
       </div>
     </aside>
 
     <div class="main-area">
       <header class="topbar">
-        <button class="icon-button mobile-menu-button" id="mobile-menu-button" aria-label="Buka menu"><i data-lucide="menu"></i></button>
-        <div class="topbar-title-wrap"><p class="eyebrow" id="page-eyebrow">RINGKASAN KEUANGAN</p><h1 id="page-title">Dashboard</h1></div>
+        <div class="topbar-title-wrap"><p class="eyebrow" id="page-eyebrow">RINGKASAN KEUANGAN</p><h1 id="page-title">Home</h1></div>
         <div class="topbar-actions">
           <span class="sync-pill" id="sync-pill"><span class="sync-dot"></span><span id="sync-label">Lokal</span></span>
           <button class="icon-button" id="theme-button" title="Ganti tema" aria-label="Ganti tema"><i data-lucide="sun-moon"></i></button>
           <button class="avatar-button" id="account-button" title="Akun"><i data-lucide="user-round"></i></button>
+          <button class="icon-button logout-top-button" id="logout-button" title="Keluar" aria-label="Keluar"><i data-lucide="log-out"></i></button>
         </div>
       </header>
 
@@ -72,13 +69,6 @@
         <section class="page" id="page-analytics" hidden></section>
         <section class="page" id="page-settings" hidden></section>
       </main>
-      <nav class="mobile-nav" aria-label="Navigasi bawah">
-        <button class="mobile-nav-link active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Home</span></button>
-        <button class="mobile-nav-link" data-page="transactions"><i data-lucide="arrow-left-right"></i><span>Transaksi</span></button>
-        <button class="mobile-nav-link" data-page="savings"><i data-lucide="piggy-bank"></i><span>Tabungan</span></button>
-        <button class="mobile-nav-link" data-page="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analisis</span></button>
-        <button class="mobile-nav-link" data-page="settings"><i data-lucide="settings-2"></i><span>Setelan</span></button>
-      </nav>
     </div>
   </div>
 

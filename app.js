@@ -94,7 +94,7 @@ async function runScheduledSync() {
   syncAgain = false;
   try {
     await syncNow(activeUser, store, userKey, setSyncStatus);
-    if (currentPage) renderPage(currentPage);
+    if (currentPage) renderPage(currentPage, { preserveScroll: true });
   } catch (error) {
     logError('sinkronisasi otomatis', error);
     setSyncStatus('error');
@@ -118,7 +118,7 @@ async function manualSync() {
   syncRunning = true;
   try {
     await syncNow(activeUser, store, userKey, setSyncStatus);
-    renderPage(currentPage);
+    renderPage(currentPage, { preserveScroll: true });
     toast('Sinkronisasi selesai.');
   } catch (error) {
     logError('sinkronisasi manual', error);
@@ -348,9 +348,11 @@ function periodControl(prefix, value, onChange) {
   return wrap;
 }
 
-function renderPage(page) {
+function renderPage(page, { preserveScroll = false } = {}) {
   const target = $(`#page-${page}`);
   if (!target) return;
+  const scrollX = preserveScroll ? window.scrollX : 0;
+  const scrollY = preserveScroll ? window.scrollY : 0;
   destroyCharts();
   target.replaceChildren();
   if (page === 'dashboard') renderDashboard(target);
@@ -359,6 +361,8 @@ function renderPage(page) {
   if (page === 'analytics') renderAnalytics(target);
   if (page === 'settings') renderSettings(target);
   refreshIcons(target);
+  // Sinkronisasi cloud tidak boleh memindahkan posisi baca pengguna.
+  if (preserveScroll) window.scrollTo(scrollX, scrollY);
 }
 
 function renderDashboard(target) {

@@ -261,3 +261,20 @@ button:focus-visible, a:focus-visible {
   .stat-card, .goal-item { transition: transform .22s cubic-bezier(.2,.75,.25,1), box-shadow .22s ease; }
   .stat-card:hover, .goal-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 }
+
+
+/* Apple-inspired system typography: semibold, crisp, and dependency-free. */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+button, input, select, textarea { font-family: inherit; }
+.brand, .auth-brand { font-weight: 650; }
+.brand-name b, .auth-brand b { font-weight: 750; }
+.topbar h1, .page-heading h2, .auth-card h1 { font-weight: 650; letter-spacing: -.035em; }
+.panel-header h3, .setting-card h3, .goal-item h4 { font-weight: 650; }
+.stat-label { font-weight: 600; }
+.stat-value { font-weight: 700; letter-spacing: -.045em; }
+.nav-link { font-weight: 600; }
+.nav-link.active { font-weight: 650; }

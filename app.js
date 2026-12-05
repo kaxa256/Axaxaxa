@@ -305,18 +305,17 @@ function setPage(page) {
   if (!pageIds.includes(page)) return;
   const changed = currentPage !== page;
   currentPage = page;
-  const pageMotion = {
-    dashboard: 'home',
-    transactions: 'slide',
-    savings: 'spring',
-    analytics: 'rise',
-    settings: 'tilt'
-  };
+  // Glass transition is shared by every app page; the page identity remains
+  // available through data-page-name for subtle per-page tuning in CSS.
+  const pageMotion = 'glass';
   $$('.page').forEach((section) => {
     const active = section.id === `page-${page}`;
     section.hidden = !active;
     section.classList.toggle('active', active);
-    if (active) section.dataset.transition = changed ? pageMotion[page] : 'none';
+    if (active) {
+      section.dataset.pageName = page;
+      section.dataset.transition = changed ? pageMotion : 'none';
+    }
   });
   $$('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
   const [eyebrow, title] = PAGE_META[page];

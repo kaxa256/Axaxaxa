@@ -2,7 +2,7 @@ import { CONFIG, DEFAULT_CATEGORIES, PAGE_META } from './config.js';
 import { supabase } from './supabase.js';
 import { getInitialSession, listenAuthChanges, signIn, signUp, requestPasswordReset, updatePassword, signOut, authAvailable } from './auth.js';
 import { loadStore, saveStore, createEmptyStore, isValidAmount } from './storage.js';
-import { $, $$, money, numberID, formatDate, localISODate, toast, confirmDialog, logError, refreshIcons, element, emptyState, debounce } from './ui.js';
+import { $, $$, money, numberID, formatDate, localISODate, toast, confirmDialog, logError, refreshIcons, element, emptyState, debounce, installMicroInteractions } from './ui.js';
 import { saveTransaction, deleteTransaction, activeTransactions, findTransaction } from './transactions.js';
 import { getCategories, addCategory, removeCategory } from './categories.js';
 import { saveGoal, deleteGoal, adjustGoal, activeGoals, goalHistory } from './savings.js';
@@ -934,6 +934,7 @@ function bindGlobalEvents() {
 }
 
 async function initialize() {
+  installMicroInteractions();
   bindGlobalEvents();
   applyTheme();
   try {

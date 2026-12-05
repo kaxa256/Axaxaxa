@@ -266,31 +266,25 @@ function translateAuthError(error) {
 
 function setPage(page) {
   if (!pageIds.includes(page)) return;
+  const changed = currentPage !== page;
   currentPage = page;
+  const pageMotion = {
+    dashboard: 'home',
+    transactions: 'slide',
+    savings: 'spring',
+    analytics: 'rise',
+    settings: 'tilt'
+  };
   $$('.page').forEach((section) => {
     const active = section.id === `page-${page}`;
     section.hidden = !active;
     section.classList.toggle('active', active);
+    if (active) section.dataset.transition = changed ? pageMotion[page] : 'none';
   });
   $$('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
-  const mobileNav = $('.mobile-nav');
-  if (mobileNav) {
-    const mobileLinks = $$('.mobile-nav-link', mobileNav);
-    const activeIndex = mobileLinks.findIndex((button) => button.dataset.page === page);
-    if (activeIndex >= 0) mobileNav.style.setProperty('--nav-active-index', activeIndex);
-    mobileLinks.forEach((button) => {
-      const icon = button.querySelector('[data-icon-idle], [data-icon-active]');
-      if (!icon) return;
-      const nextIcon = button.dataset.page === page ? icon.dataset.iconActive : icon.dataset.iconIdle;
-      if (!nextIcon || icon.getAttribute('data-lucide') === nextIcon) return;
-      icon.setAttribute('data-lucide', nextIcon);
-      icon.classList.add('nav-icon-swap');
-    });
-    refreshIcons(mobileNav);
-  }
   const [eyebrow, title] = PAGE_META[page];
   $('#page-eyebrow').textContent = eyebrow;
-  $('#page-title').textContent = title;
+  $('#page-title').textContent = page === 'dashboard' ? 'Home' : title;
   $('#sidebar').classList.remove('mobile-open');
   renderPage(page);
 }
@@ -383,45 +377,67 @@ function renderDashboard(target) {
   const income = sumByType(selected, 'income');
   const expense = sumByType(selected, 'expense');
   const difference = income - expense;
-  target.append(addPageHeading('Ringkasan keuangan', 'Pantau kondisi keuangan dan aktivitas terbaru.', [makeButton('Tambah transaksi', 'plus', 'btn btn-primary', 'new-transaction')]));
-  const filterRow = element('div', 'page-heading');
-  filterRow.append(element('div', '', `Periode: ${formatDate(range.start)} – ${formatDate(range.end)}`), periodControl('dashboard', dashboardPeriod, (event, from, to) => {
+
+  const heading = addPageHeading('Halo, ini ringkasanmu', 'Kondisi keuanganmu, tersusun dalam satu pandangan.', [makeButton('Tambah transaksi', 'plus', 'btn btn-primary', 'new-transaction')]);
+  heading.classList.add('home-heading');
+  target.append(heading);
+
+  const hero = element('section', 'home-hero');
+  const heroCopy = element('div', 'home-hero-copy');
+  const heroLabel = element('div', 'home-hero-label');
+  const heroIcon = document.createElement('i'); heroIcon.setAttribute('data-lucide', 'wallet-cards');
+  heroLabel.append(heroIcon, element('span', '', 'SALDO TERSEDIA'));
+  heroCopy.append(heroLabel, element('div', 'home-hero-balance', money(totals.balance)), element('p', 'home-hero-caption', 'Saldo setelah memperhitungkan pemasukan, pengeluaran, dan alokasi tabungan.'));
+  const heroVisual = element('div', 'home-hero-visual');
+  heroVisual.append(element('span', 'home-hero-orbit orbit-one'), element('span', 'home-hero-orbit orbit-two'));
+  const heroVisualCore = element('div', 'home-hero-visual-core');
+  const heroVisualIcon = document.createElement('i'); heroVisualIcon.setAttribute('data-lucide', 'activity');
+  heroVisualCore.append(heroVisualIcon);
+  heroVisual.append(heroVisualCore, element('span', 'home-hero-visual-caption', 'FINANCIAL PULSE'));
+  hero.append(heroCopy, heroVisual);
+  target.append(hero);
+
+  const filterRow = element('div', 'home-filter-row');
+  const filterCopy = element('div', 'home-filter-copy');
+  filterCopy.append(element('b', '', 'Aktivitas periode'), element('span', '', `Periode: ${formatDate(range.start)} – ${formatDate(range.end)}`));
+  filterRow.append(filterCopy, periodControl('dashboard', dashboardPeriod, (event, from, to) => {
     if (event) dashboardPeriod = event.target.value;
     if (from !== undefined) { dashboardStart = from; dashboardEnd = to; }
     renderPage('dashboard');
   }));
   target.append(filterRow);
 
-  const stats = element('div', 'stats-grid');
+  const stats = element('div', 'stats-grid home-stats');
   stats.append(
-    statCard('Saldo tersedia', money(totals.balance), 'Pemasukan − pengeluaran − alokasi tabungan', 'wallet', 'green'),
-    statCard('Pemasukan periode ini', money(income), 'Total pemasukan pada periode terpilih', 'trending-up', 'green'),
-    statCard('Pengeluaran periode ini', money(expense), 'Total pengeluaran pada periode terpilih', 'trending-down', 'red'),
+    statCard('Pemasukan periode ini', money(income), 'Total dana yang masuk', 'trending-up', 'green'),
+    statCard('Pengeluaran periode ini', money(expense), 'Total dana yang digunakan', 'trending-down', 'red'),
     statCard('Total tabungan', money(totals.savings), `${activeGoals(store).length} target aktif`, 'vault', 'orange')
   );
   target.append(stats);
-  const net = element('div', 'card panel');
-  net.style.marginBottom = '16px';
-  const netRow = element('div', 'metric-row');
-  netRow.append(element('span', '', 'Selisih pemasukan dan pengeluaran'), element('b', difference >= 0n ? 'positive' : 'negative', money(difference)));
-  net.append(netRow);
+
+  const net = element('div', 'card panel home-net');
+  const netLabel = element('div', 'home-net-copy');
+  netLabel.append(element('span', '', 'ARUS KAS BERSIH'), element('small', '', 'Pemasukan dikurangi pengeluaran pada periode terpilih'));
+  const netRow = element('div', 'home-net-value');
+  netRow.append(element('b', difference >= 0n ? 'positive' : 'negative', money(difference)));
+  net.append(netLabel, netRow);
   target.append(net);
 
-  const chartsGrid = element('div', 'dashboard-grid');
+  const chartsGrid = element('div', 'dashboard-grid home-charts');
   const cashflow = makePanel('Arus kas', 'Perbandingan pemasukan dan pengeluaran', 'dash-cashflow-chart');
   const categoryPanel = makePanel('Pengeluaran per kategori', 'Distribusi pengeluaran periode ini', 'dash-category-chart');
   chartsGrid.append(cashflow, categoryPanel); target.append(chartsGrid);
   const series = buildCashflowSeries(selected, range);
   if (selected.length) renderChart('dash-cashflow-chart', 'bar', series.labels, [
-    { label: 'Pemasukan', data: series.income, backgroundColor: '#16A34A' },
-    { label: 'Pengeluaran', data: series.expense, backgroundColor: '#DC2626' }
+    { label: 'Pemasukan', data: series.income },
+    { label: 'Pengeluaran', data: series.expense }
   ]).catch((error) => logError('grafik dashboard', error));
   else cashflow.querySelector('.chart-wrap').replaceWith(emptyState('chart-no-axes-column-increasing', 'Belum ada data', 'Transaksi pada periode ini akan muncul di sini.'));
   const categories = buildExpenseCategories(selected);
   if (categories.length) renderChart('dash-category-chart', 'doughnut', categories.map((item) => item.name), [{ label: 'Pengeluaran', data: categories.map((item) => Number(item.value)) }]).catch((error) => logError('grafik kategori', error));
   else categoryPanel.querySelector('.chart-wrap').replaceWith(emptyState('chart-pie', 'Belum ada pengeluaran', 'Catat pengeluaran untuk melihat kategori terbesar.'));
 
-  const lower = element('div', 'dashboard-grid');
+  const lower = element('div', 'dashboard-grid home-lower');
   const recentPanel = element('section', 'card panel');
   const recentHeader = element('div', 'panel-header');
   const recentTitle = element('div'); recentTitle.append(element('h3', '', 'Transaksi terbaru'), element('p', '', 'Aktivitas keuangan terakhir'));
@@ -773,6 +789,10 @@ function showGoalHistory(goal) {
 function renderAnalytics(target) {
   const range = getPeriodRange(analyticsPeriod, analyticsStart, analyticsEnd);
   const metrics = calculateAnalytics(store, range);
+  const themeColors = getComputedStyle(document.documentElement);
+  const successColor = themeColors.getPropertyValue('--success').trim() || '#159B72';
+  const primaryColor = themeColors.getPropertyValue('--primary').trim() || '#0F9F85';
+  const dangerColor = themeColors.getPropertyValue('--danger').trim() || '#D95757';
   target.append(addPageHeading('Analisis keuangan', 'Pahami pola arus kas dan kebiasaan pengeluaran.', []));
   const filterRow = element('div', 'page-heading');
   filterRow.append(element('div', '', `${formatDate(range.start)} – ${formatDate(range.end)}`), periodControl('analytics', analyticsPeriod, (event, from, to) => {
@@ -812,18 +832,18 @@ function renderAnalytics(target) {
   if (selected.length) {
     const cash = buildCashflowSeries(selected, range);
     renderChart('analytics-bar-chart', 'bar', cash.labels, [
-      { label: 'Pemasukan', data: cash.income, backgroundColor: '#16A34A' },
-      { label: 'Pengeluaran', data: cash.expense, backgroundColor: '#DC2626' }
+      { label: 'Pemasukan', data: cash.income, backgroundColor: successColor },
+      { label: 'Pengeluaran', data: cash.expense, backgroundColor: dangerColor }
     ]).catch((error) => logError('grafik analisis arus kas', error));
   } else grid.children[0].querySelector('.chart-wrap').replaceWith(emptyState('chart-column', 'Belum ada data', 'Transaksi akan membentuk grafik ini.'));
   const balance = buildBalanceSeries(store, range);
-  if (store.transactions.length || store.savings_history.length) renderChart('analytics-balance-chart', 'line', balance.labels, [{ label: 'Saldo tersedia', data: balance.values, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,.10)' }]).catch((error) => logError('grafik saldo', error));
+  if (store.transactions.length || store.savings_history.length) renderChart('analytics-balance-chart', 'line', balance.labels, [{ label: 'Saldo tersedia', data: balance.values, borderColor: primaryColor, backgroundColor: primaryColor + '22' }]).catch((error) => logError('grafik saldo', error));
   else grid.children[1].querySelector('.chart-wrap').replaceWith(emptyState('chart-line', 'Belum ada data', 'Grafik saldo muncul setelah ada transaksi.'));
   const category = buildExpenseCategories(selected);
   if (category.length) renderChart('analytics-doughnut-chart', 'doughnut', category.map((item) => item.name), [{ label: 'Pengeluaran', data: category.map((item) => Number(item.value)) }]).catch((error) => logError('grafik kategori analisis', error));
   else grid.children[2].querySelector('.chart-wrap').replaceWith(emptyState('chart-pie', 'Belum ada pengeluaran', 'Belum ada kategori untuk dibandingkan.'));
   const savings = buildSavingsSeries(store, range);
-  if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,.10)' }]).catch((error) => logError('grafik tabungan', error));
+  if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: successColor, backgroundColor: successColor + '22' }]).catch((error) => logError('grafik tabungan', error));
   else grid.children[3].querySelector('.chart-wrap').replaceWith(emptyState('vault', 'Belum ada riwayat', 'Tambahkan dana ke target untuk melihat progres.'));
 }
 
@@ -933,7 +953,6 @@ async function handleRestoreFile(event) {
 function bindGlobalEvents() {
   $$('[data-page]').forEach((button) => button.addEventListener('click', () => setPage(button.dataset.page)));
   $('#theme-button').addEventListener('click', cycleTheme);
-  $('#mobile-menu-button').addEventListener('click', () => $('#sidebar').classList.toggle('mobile-open'));
   $('#logout-button').addEventListener('click', async () => {
     if (!activeUser) { showAuthScreen(); return; }
     try { await signOut(); } catch (error) { logError('logout', error); toast('Logout cloud gagal. Coba lagi setelah koneksi tersedia.', 'error'); return; }

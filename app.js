@@ -397,7 +397,7 @@ function renderDashboard(target) {
     statCard('Saldo tersedia', money(totals.balance), 'Pemasukan − pengeluaran − alokasi tabungan', 'wallet', 'green'),
     statCard('Pemasukan periode ini', money(income), 'Total pemasukan pada periode terpilih', 'trending-up', 'green'),
     statCard('Pengeluaran periode ini', money(expense), 'Total pengeluaran pada periode terpilih', 'trending-down', 'red'),
-    statCard('Total tabungan', money(totals.savings), `${activeGoals(store).length} target aktif`, 'piggy-bank', 'orange')
+    statCard('Total tabungan', money(totals.savings), `${activeGoals(store).length} target aktif`, 'vault', 'orange')
   );
   target.append(stats);
   const net = element('div', 'card panel');
@@ -437,7 +437,7 @@ function renderDashboard(target) {
   goalHeader.append(goalTitle, makeButton('Kelola', 'arrow-up-right', 'btn btn-ghost btn-small', 'go-savings'));
   goalPanel.append(goalHeader);
   const goals = activeGoals(store).slice(0, 3);
-  if (!goals.length) goalPanel.append(emptyState('piggy-bank', 'Belum ada target', 'Buat target untuk mulai merencanakan tabungan.'));
+  if (!goals.length) goalPanel.append(emptyState('vault', 'Belum ada target', 'Buat target untuk mulai merencanakan tabungan.'));
   else goals.forEach((goal) => goalPanel.append(goalProgress(goal, false)));
   lower.append(recentPanel, goalPanel); target.append(lower);
   target.querySelector('[data-action="new-transaction"]')?.addEventListener('click', () => openTransactionDialog());
@@ -660,14 +660,14 @@ function renderSavings(target) {
   const totals = getFinancialTotals(store);
   const stats = element('div', 'stats-grid');
   stats.append(
-    statCard('Total tabungan', money(totals.savings), 'Dana yang sudah dialokasikan', 'piggy-bank', 'orange'),
+    statCard('Total tabungan', money(totals.savings), 'Dana yang sudah dialokasikan', 'vault', 'orange'),
     statCard('Saldo tersedia', money(totals.balance), 'Saldo setelah alokasi tabungan', 'wallet', 'green'),
     statCard('Target aktif', String(activeGoals(store).length), 'Target yang belum dihapus', 'target', ''),
     statCard('Riwayat perubahan', String(store.savings_history.filter((item) => !item.deleted_at).length), 'Setoran dan penarikan tercatat', 'history', '')
   ); target.append(stats);
   const goals = activeGoals(store).sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')));
   const grid = element('div', 'settings-grid');
-  if (!goals.length) grid.append(emptyState('piggy-bank', 'Belum ada target tabungan', 'Buat target pertama dan mulai alokasikan dana.'));
+  if (!goals.length) grid.append(emptyState('vault', 'Belum ada target tabungan', 'Buat target pertama dan mulai alokasikan dana.'));
   else goals.forEach((goal) => grid.append(goalProgress(goal, true)));
   target.append(grid);
   addButton.addEventListener('click', () => openGoalDialog());
@@ -785,7 +785,7 @@ function renderAnalytics(target) {
     statCard('Total pemasukan', money(metrics.income), 'Pada periode terpilih', 'trending-up', 'green'),
     statCard('Total pengeluaran', money(metrics.expense), 'Pada periode terpilih', 'trending-down', 'red'),
     statCard('Arus kas bersih', money(metrics.net), 'Pemasukan dikurangi pengeluaran', 'activity', metrics.net >= 0 ? 'green' : 'red'),
-    statCard('Rasio alokasi tabungan', `${metrics.savingsRatio.toFixed(1).replace('.', ',')}%`, 'Alokasi bersih tabungan / pemasukan', 'piggy-bank', 'orange')
+    statCard('Rasio alokasi tabungan', `${metrics.savingsRatio.toFixed(1).replace('.', ',')}%`, 'Alokasi bersih tabungan / pemasukan', 'vault', 'orange')
   ); target.append(stats);
   const summary = element('section', 'card panel'); summary.style.marginBottom = '16px';
   summary.append(element('h3', '', 'Ringkasan periode'));
@@ -824,7 +824,7 @@ function renderAnalytics(target) {
   else grid.children[2].querySelector('.chart-wrap').replaceWith(emptyState('chart-pie', 'Belum ada pengeluaran', 'Belum ada kategori untuk dibandingkan.'));
   const savings = buildSavingsSeries(store, range);
   if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,.10)' }]).catch((error) => logError('grafik tabungan', error));
-  else grid.children[3].querySelector('.chart-wrap').replaceWith(emptyState('piggy-bank', 'Belum ada riwayat', 'Tambahkan dana ke target untuk melihat progres.'));
+  else grid.children[3].querySelector('.chart-wrap').replaceWith(emptyState('vault', 'Belum ada riwayat', 'Tambahkan dana ke target untuk melihat progres.'));
 }
 
 function renderSettings(target) {

@@ -40,9 +40,41 @@ export function toast(message, type = 'success') {
   if (!region) return;
   const item = document.createElement('div');
   item.className = `toast ${type}`;
+  item.setAttribute('role', type === 'error' ? 'alert' : 'status');
   item.textContent = String(message);
+  const progress = document.createElement('span');
+  progress.className = 'toast-progress';
+  progress.setAttribute('aria-hidden', 'true');
+  item.append(progress);
   region.append(item);
-  window.setTimeout(() => item.remove(), 3200);
+  // Feedback haptik sangat ringan; tidak mengganggu jika browser tidak mendukungnya.
+  if (type === 'success' && typeof navigator !== 'undefined' && navigator.vibrate) {
+    try { navigator.vibrate(12); } catch { /* haptik opsional */ }
+  }
+  window.setTimeout(() => {
+    item.classList.add('toast-leave');
+    window.setTimeout(() => item.remove(), 190);
+  }, 3200);
+}
+
+export function installMicroInteractions() {
+  if (document.documentElement.dataset.microInteractions === 'ready') return;
+  document.documentElement.dataset.microInteractions = 'ready';
+  // Ripple dibuat dari elemen span, bukan HTML dari input pengguna.
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target.closest('button, .btn, .nav-link, .mobile-nav-link');
+    if (!target || target.disabled || event.pointerType === 'mouse' && event.button !== 0) return;
+    const rect = target.getBoundingClientRect();
+    const diameter = Math.max(rect.width, rect.height) * 1.35;
+    const ripple = document.createElement('span');
+    ripple.className = 'press-ripple';
+    ripple.style.width = `${diameter}px`;
+    ripple.style.height = `${diameter}px`;
+    ripple.style.left = `${event.clientX - rect.left - diameter / 2}px`;
+    ripple.style.top = `${event.clientY - rect.top - diameter / 2}px`;
+    target.append(ripple);
+    window.setTimeout(() => ripple.remove(), 560);
+  }, { passive: true });
 }
 
 export function confirmDialog(title, text, confirmText = 'Ya, lanjutkan') {

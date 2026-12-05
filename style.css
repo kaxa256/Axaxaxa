@@ -278,3 +278,35 @@ button, input, select, textarea { font-family: inherit; }
 .stat-value { font-weight: 700; letter-spacing: -.045em; }
 .nav-link { font-weight: 600; }
 .nav-link.active { font-weight: 650; }
+
+
+/* Refined motion pass: soft entrance, tactile controls, and subtle feedback. */
+:root { --motion-ease: cubic-bezier(.2,.8,.2,1); --motion-spring: cubic-bezier(.22,1,.36,1); }
+.page.active { animation: page-arrive .42s var(--motion-spring) both; }
+@keyframes page-arrive { from { opacity: 0; transform: translate3d(0,10px,0) scale(.996); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
+.page.active .panel, .page.active .stat-card, .page.active .card, .page.active .setting-card, .page.active .goal-item {
+  animation: content-arrive .48s var(--motion-spring) both;
+}
+.page.active .panel:nth-child(2), .page.active .stat-card:nth-child(2), .page.active .card:nth-child(2), .page.active .setting-card:nth-child(2), .page.active .goal-item:nth-child(2) { animation-delay: 35ms; }
+.page.active .panel:nth-child(3), .page.active .stat-card:nth-child(3), .page.active .card:nth-child(3), .page.active .setting-card:nth-child(3), .page.active .goal-item:nth-child(3) { animation-delay: 70ms; }
+.page.active .panel:nth-child(4), .page.active .stat-card:nth-child(4), .page.active .card:nth-child(4) { animation-delay: 105ms; }
+@keyframes content-arrive { from { opacity: 0; transform: translate3d(0,12px,0) scale(.992); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
+.btn, .icon-button, .avatar-button, .nav-link, .row-action, .category-pill, .goal-item, .stat-card, .panel {
+  transition-timing-function: var(--motion-ease);
+}
+.btn:active, .icon-button:active, .avatar-button:active { transform: scale(.965); }
+.form-input:focus, .input-control:focus, .select-control:focus, .dialog-field input:focus, .dialog-field select:focus, .dialog-field textarea:focus {
+  transition: border-color .22s ease, box-shadow .22s ease, background-color .22s ease;
+}
+.empty-state .empty-icon { animation: icon-breathe 3.8s ease-in-out infinite; }
+@keyframes icon-breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.chart-wrap canvas { animation: chart-arrive .55s var(--motion-spring) both; }
+@keyframes chart-arrive { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@media (hover:hover) and (pointer:fine) {
+  .panel:hover, .card:hover { box-shadow: var(--shadow-md); }
+  .btn-primary:hover { transform: translateY(-1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page.active, .page.active .panel, .page.active .stat-card, .page.active .card, .page.active .setting-card, .page.active .goal-item,
+  .empty-state .empty-icon, .chart-wrap canvas { animation: none !important; }
+}

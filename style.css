@@ -680,3 +680,75 @@ button, .card, .goal-item, .row-action { -webkit-tap-highlight-color: transparen
     scroll-behavior: auto !important;
   }
 }
+
+
+/* FINAL POLISH — stronger typography + visibly translucent liquid glass */
+:root {
+  --glass-bg: rgba(255,255,255,.48);
+  --glass-strong: rgba(255,255,255,.68);
+  --glass-line: rgba(104,125,63,.22);
+  --glass-highlight: rgba(255,255,255,.78);
+}
+:root[data-theme="dark"] {
+  --glass-bg: rgba(7,9,6,.58);
+  --glass-strong: rgba(4,5,4,.82);
+  --glass-line: rgba(165,198,108,.20);
+  --glass-highlight: rgba(230,245,210,.10);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --glass-bg: rgba(7,9,6,.58);
+    --glass-strong: rgba(4,5,4,.82);
+    --glass-line: rgba(165,198,108,.20);
+    --glass-highlight: rgba(230,245,210,.10);
+  }
+}
+html, body { background-color: var(--bg); }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Roboto, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -.012em;
+}
+button, input, select, textarea { font-weight: 650; }
+h1, h2, h3, h4, .page-heading, .stat-value, .home-hero-balance { font-weight: 800; }
+.topbar h1, .home-heading h2 { font-weight: 850; letter-spacing: -.045em; }
+.nav-link, .main-nav .nav-link { font-weight: 750 !important; }
+.eyebrow, .sidebar-caption, th { font-weight: 800; }
+
+/* Frosted glass is intentionally translucent, with blur and a fine highlight edge. */
+.card, .panel, .stat-card, .table-card, .goal-item, .setting-card,
+.home-filter-row, .sync-pill, .icon-button, .avatar-button, .auth-card {
+  border: 1px solid var(--glass-line);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--glass-strong) 78%, transparent), color-mix(in srgb, var(--glass-bg) 88%, transparent));
+  box-shadow: 0 12px 34px color-mix(in srgb, #000 10%, transparent), inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  backdrop-filter: blur(22px) saturate(175%);
+}
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .table-card,
+:root[data-theme="dark"] .goal-item,
+:root[data-theme="dark"] .setting-card,
+:root[data-theme="dark"] .auth-card {
+  background: linear-gradient(145deg, rgba(14,17,12,.74), rgba(3,4,3,.62));
+  border-color: rgba(165,198,108,.17);
+  box-shadow: 0 16px 42px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.055);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .card,
+  :root[data-theme="system"] .panel,
+  :root[data-theme="system"] .stat-card,
+  :root[data-theme="system"] .table-card,
+  :root[data-theme="system"] .goal-item,
+  :root[data-theme="system"] .setting-card,
+  :root[data-theme="system"] .auth-card {
+    background: linear-gradient(145deg, rgba(14,17,12,.74), rgba(3,4,3,.62));
+    border-color: rgba(165,198,108,.17);
+  }
+}
+.topbar {
+  background: color-mix(in srgb, var(--bg) 62%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  backdrop-filter: blur(24px) saturate(175%);
+}

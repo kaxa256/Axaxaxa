@@ -148,3 +148,13 @@
 @media (prefers-reduced-motion: reduce) {
   .mobile-nav::before, .mobile-nav-link, .mobile-nav-link svg { transition: none !important; }
 }
+
+
+@media (max-width: 820px) {
+  .mobile-nav::before { transform: translate3d(calc(var(--nav-active-index, 0) * 100%), 0, 0); }
+  .mobile-nav-link svg { transform-origin: 50% 55%; }
+  .mobile-nav-link.active svg { animation: nav-icon-pop .38s cubic-bezier(.2,1.4,.4,1) both; }
+  .mobile-nav-link svg.nav-icon-swap { animation: nav-icon-swap .32s cubic-bezier(.2,.8,.2,1) both; }
+}
+@keyframes nav-icon-pop { 0% { transform: scale(.86) translateY(2px); } 65% { transform: scale(1.12) translateY(-2px); } 100% { transform: scale(1.06) translateY(-1px); } }
+@keyframes nav-icon-swap { 0% { opacity: .25; transform: translateY(4px) scale(.72) rotate(-8deg); } 100% { opacity: 1; transform: translateY(-1px) scale(1.06) rotate(0); } }

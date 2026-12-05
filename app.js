@@ -239,6 +239,9 @@ function renderAuth(mode = 'login', notice = '') {
     ${mode === 'login' ? `<div class="auth-actions"><button class="text-button" type="button" data-auth-mode="forgot">Lupa password?</button><button class="text-button" type="button" data-auth-mode="register">Buat akun</button></div>` : `<div class="auth-actions"><button class="text-button" type="button" data-auth-mode="login">Kembali ke login</button>${mode === 'register' ? '<span class="form-hint">Sudah punya akun?</span>' : ''}</div>`}
     ${mode === 'login' || mode === 'register' ? '<div class="auth-divider">ATAU</div><button class="btn btn-secondary btn-block" type="button" id="continue-local">Gunakan tanpa akun · Mode lokal</button>' : ''}
   `;
+  card.classList.remove('auth-flip-in');
+  void card.offsetWidth;
+  card.classList.add('auth-flip-in');
   if (notice && $('#auth-notice', card)) $('#auth-notice', card).textContent = String(notice.text || '');
   card.querySelectorAll('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => renderAuth(button.dataset.authMode)));
   $('#continue-local', card)?.addEventListener('click', startGuestMode);

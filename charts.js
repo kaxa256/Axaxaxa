@@ -17,13 +17,18 @@ function loadChartJs() {
 function palette() {
   const root = getComputedStyle(document.documentElement);
   return {
-    primary: root.getPropertyValue('--primary').trim() || '#2563EB',
-    success: root.getPropertyValue('--success').trim() || '#16A34A',
-    danger: root.getPropertyValue('--danger').trim() || '#DC2626',
-    text: root.getPropertyValue('--text-soft').trim() || '#64748B',
-    grid: root.getPropertyValue('--border').trim() || '#E6EBF2',
+    primary: root.getPropertyValue('--primary').trim() || '#0F9F85',
+    success: root.getPropertyValue('--success').trim() || '#159B72',
+    danger: root.getPropertyValue('--danger').trim() || '#D95757',
+    text: root.getPropertyValue('--text-soft').trim() || '#58716A',
+    grid: root.getPropertyValue('--border').trim() || '#DCEBE6',
     surface: root.getPropertyValue('--surface').trim() || '#FFFFFF',
-    chart: Array.from({ length: 8 }, (_, index) => root.getPropertyValue(`--chart-${index + 1}`).trim()).filter(Boolean)
+    chartPalette: [
+      root.getPropertyValue('--primary').trim() || '#0F9F85',
+      root.getPropertyValue('--success').trim() || '#159B72',
+      '#69CDB0', '#0A7664', '#A5E4D0', '#3DAD8D', '#BBDDD1',
+      root.getPropertyValue('--warning').trim() || '#C38A35'
+    ]
   };
 }
 
@@ -45,7 +50,7 @@ export async function renderChart(canvasId, type, labels, datasets, options = {}
     pointRadius: type === 'line' ? 2 : undefined,
     fill: type === 'line' ? false : undefined,
     backgroundColor: dataset.backgroundColor || (isPie
-      ? (colors.chart.length ? colors.chart : [colors.primary, colors.success, colors.danger, '#D3AD78', '#9B91C4', '#7FAEB1', '#D18F69', '#8B9B98'])
+      ? colors.chartPalette
       : index === 0 ? colors.primary : index === 1 ? colors.danger : colors.success),
     borderColor: dataset.borderColor || (type === 'line' ? (index === 0 ? colors.primary : colors.success) : undefined)
   }));
@@ -55,7 +60,8 @@ export async function renderChart(canvasId, type, labels, datasets, options = {}
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 350 },
+      animation: { duration: 320, easing: 'easeOutQuart' },
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
       plugins: {
         legend: { display: isPie || options.legend === true, position: 'bottom', labels: { color: colors.text, boxWidth: 9, usePointStyle: true, padding: 15, font: { size: 10 } } },
         tooltip: { callbacks: { label(context) { const value = Number(context.raw) || 0; return `${context.dataset.label || context.label}: ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)}`; } } }

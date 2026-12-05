@@ -1,6 +1,4 @@
 import { CONFIG, DEFAULT_CATEGORIES, PAGE_META } from './config.js';
-import { supabase } from './supabase.js';
-import { getInitialSession, listenAuthChanges, signIn, signUp, requestPasswordReset, updatePassword, signOut, authAvailable } from './auth.js';
 import { loadStore, saveStore, createEmptyStore, isValidAmount } from './storage.js';
 import { $, $$, money, numberID, formatDate, localISODate, toast, confirmDialog, logError, refreshIcons, element, emptyState, debounce } from './ui.js';
 import { saveTransaction, deleteTransaction, activeTransactions, findTransaction } from './transactions.js';
@@ -11,77 +9,6 @@ import { calculateAnalytics, buildBalanceSeries, buildSavingsSeries } from './an
 import { renderChart, destroyCharts } from './charts.js';
 import { syncNow } from './sync.js';
 import { backupJson, restoreJsonFile, exportCsv, exportExcel, exportPdf } from './export.js';
-
-
-// Progressive motion layer: gagal memuat CDN tidak akan mengganggu aplikasi inti.
-let motionRuntime = null;
-let lenisInstance = null;
-let scrollMotionContext = null;
-let scrollMotionReady = false;
-let lenisTicker = null;
-
-async function loadMotionRuntime() {
-  if (scrollMotionReady || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  try {
-    const [gsapModule, triggerModule, lenisModule, motionModule] = await Promise.all([
-      import('https://cdn.jsdelivr.net/npm/gsap@3.14.2/+esm'),
-      import('https://cdn.jsdelivr.net/npm/gsap@3.14.2/ScrollTrigger/+esm'),
-      import('https://cdn.jsdelivr.net/npm/lenis@1.3.11/+esm'),
-      import('https://cdn.jsdelivr.net/npm/motion@12.23.24/+esm')
-    ]);
-    const gsap = gsapModule.gsap || gsapModule.default?.gsap || gsapModule.default;
-    const ScrollTrigger = triggerModule.ScrollTrigger || triggerModule.default?.ScrollTrigger || triggerModule.default;
-    const Lenis = lenisModule.default || lenisModule.Lenis;
-    if (!gsap || !ScrollTrigger || !Lenis) return;
-    gsap.registerPlugin(ScrollTrigger);
-    motionRuntime = { gsap, ScrollTrigger, animate: motionModule.animate };
-    lenisInstance = new Lenis({ duration: 1.05, smoothWheel: true, wheelMultiplier: 0.92, touchMultiplier: 1.05, lerp: 0.085 });
-    lenisInstance.on('scroll', ScrollTrigger.update);
-    lenisTicker = (time) => lenisInstance?.raf(time * 1000);
-    gsap.ticker.add(lenisTicker);
-    gsap.ticker.lagSmoothing(500, 33);
-    scrollMotionReady = true;
-    renderScrollEffects($(`#page-${currentPage}`));
-  } catch (error) {
-    // Animasi eksternal opsional. Aplikasi tetap berjalan dengan CSS biasa.
-    console.warn('Motion enhancement tidak tersedia:', error);
-  }
-}
-
-function renderScrollEffects(target) {
-  if (!motionRuntime || !target || target.hidden) return;
-  const { gsap, ScrollTrigger } = motionRuntime;
-  if (scrollMotionContext) scrollMotionContext.revert();
-  scrollMotionContext = gsap.context(() => {
-    const revealItems = target.querySelectorAll('.stat-card, .panel, .card, .table-card, .settings-card');
-    revealItems.forEach((item, index) => {
-      gsap.fromTo(item,
-        { autoAlpha: 0, y: 16 },
-        { autoAlpha: 1, y: 0, duration: 0.48, delay: Math.min(index * 0.035, 0.18), ease: 'power2.out',
-          scrollTrigger: { trigger: item, start: 'top 92%', once: true } }
-      );
-    });
-
-    target.querySelectorAll('.stat-icon, [data-parallax]').forEach((item) => {
-      const strength = Number(item.dataset.parallax || 0.12);
-      gsap.to(item, { y: -18 * strength * 5, ease: 'none', scrollTrigger: {
-        trigger: item, start: 'top bottom', end: 'bottom top', scrub: 0.7
-      }});
-    });
-
-    // Pin heading dashboard secara singkat agar konteks halaman tetap terbaca saat scroll.
-    const heading = target.id === 'page-dashboard' ? target.querySelector('.page-heading:first-child') : null;
-    if (heading && window.matchMedia('(min-width: 900px)').matches) {
-      ScrollTrigger.create({ trigger: heading, start: 'top 96px', end: '+=150', pin: true, pinSpacing: true });
-    }
-  }, target);
-  requestAnimationFrame(() => ScrollTrigger.refresh());
-}
-
-function animateNavTap(button) {
-  if (!motionRuntime?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  motionRuntime.animate(button, { scale: [1, 0.94, 1] }, { duration: 0.34, easing: [0.22, 1, 0.36, 1] });
-}
 
 let activeUser = null;
 let userKey = 'guest';
@@ -98,6 +25,41 @@ let themeMode = (() => { try { return localStorage.getItem('personal-finance:the
 let syncTimer = null;
 let syncRunning = false;
 let syncAgain = false;
+
+// Cloud modules load only when needed. The auth screen is rendered immediately,
+// so a slow Supabase SDK/CDN cannot leave the login card blank.
+let supabase = null;
+let authApi = null;
+let cloudModulesPromise = null;
+
+function hasSupabaseConfig() {
+  return Boolean(
+    CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY &&
+    !CONFIG.SUPABASE_URL.includes('YOUR-PROJECT') &&
+    !CONFIG.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE')
+  );
+}
+
+function authAvailable() {
+  return authApi ? authApi.authAvailable() : hasSupabaseConfig();
+}
+
+function loadCloudModules() {
+  if (!cloudModulesPromise) {
+    cloudModulesPromise = Promise.all([
+      import('./auth.js'),
+      import('./supabase.js')
+    ]).then(([auth, cloud]) => {
+      authApi = auth;
+      supabase = cloud.supabase;
+      return authApi;
+    }).catch((error) => {
+      cloudModulesPromise = null;
+      throw error;
+    });
+  }
+  return cloudModulesPromise;
+}
 
 const pageIds = ['dashboard', 'transactions', 'savings', 'analytics', 'settings'];
 const today = () => localISODate(new Date());
@@ -208,7 +170,6 @@ function afterMutation(message) {
 }
 
 function showAuthScreen() {
-  lenisInstance?.stop();
   $('#app-shell').hidden = true;
   $('#auth-screen').hidden = false;
   activeUser = null;
@@ -226,8 +187,6 @@ async function activateUser(user) {
   store = loadStore(userKey);
   $('#auth-screen').hidden = true;
   $('#app-shell').hidden = false;
-  loadMotionRuntime();
-  lenisInstance?.start();
   setSyncStatus('pending');
   renderPage(currentPage);
   if (navigator.onLine && supabase) {
@@ -248,8 +207,6 @@ function startGuestMode() {
   store = loadStore('guest');
   $('#auth-screen').hidden = true;
   $('#app-shell').hidden = false;
-  loadMotionRuntime();
-  lenisInstance?.start();
   setSyncStatus('local');
   renderPage('dashboard');
   toast('Mode lokal aktif. Data hanya berada di perangkat ini.');
@@ -282,6 +239,9 @@ function renderAuth(mode = 'login', notice = '') {
     ${mode === 'login' ? `<div class="auth-actions"><button class="text-button" type="button" data-auth-mode="forgot">Lupa password?</button><button class="text-button" type="button" data-auth-mode="register">Buat akun</button></div>` : `<div class="auth-actions"><button class="text-button" type="button" data-auth-mode="login">Kembali ke login</button>${mode === 'register' ? '<span class="form-hint">Sudah punya akun?</span>' : ''}</div>`}
     ${mode === 'login' || mode === 'register' ? '<div class="auth-divider">ATAU</div><button class="btn btn-secondary btn-block" type="button" id="continue-local">Gunakan tanpa akun · Mode lokal</button>' : ''}
   `;
+  card.classList.remove('auth-flip-in');
+  void card.offsetWidth;
+  card.classList.add('auth-flip-in');
   if (notice && $('#auth-notice', card)) $('#auth-notice', card).textContent = String(notice.text || '');
   card.querySelectorAll('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => renderAuth(button.dataset.authMode)));
   $('#continue-local', card)?.addEventListener('click', startGuestMode);
@@ -303,22 +263,23 @@ async function handleAuthSubmit(event) {
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true; submit.textContent = 'Memproses…';
   try {
+    const auth = await loadCloudModules();
     if (mode === 'login') {
-      const user = await signIn(email, password);
+      const user = await auth.signIn(email, password);
       await activateUser(user);
     } else if (mode === 'register') {
-      const result = await signUp(email, password);
+      const result = await auth.signUp(email, password);
       if (result.user && !result.session) {
         renderAuth('login', { type: 'success', text: 'Pendaftaran berhasil. Periksa email untuk verifikasi, lalu masuk.' });
       } else if (result.user) {
         await activateUser(result.user);
       }
     } else if (mode === 'forgot') {
-      await requestPasswordReset(email);
+      await auth.requestPasswordReset(email);
       renderAuth('login', { type: 'success', text: 'Jika email terdaftar, tautan pemulihan telah dikirim. Periksa kotak masuk dan spam.' });
     } else {
-      await updatePassword(password);
-      await signOut();
+      await auth.updatePassword(password);
+      await auth.signOut();
       showAuthScreen();
       renderAuth('login', { type: 'success', text: 'Password berhasil diperbarui. Silakan masuk dengan password baru.' });
     }
@@ -342,16 +303,24 @@ function translateAuthError(error) {
 
 function setPage(page) {
   if (!pageIds.includes(page)) return;
+  const changed = currentPage !== page;
   currentPage = page;
+  // Glass transition is shared by every app page; the page identity remains
+  // available through data-page-name for subtle per-page tuning in CSS.
+  const pageMotion = 'glass';
   $$('.page').forEach((section) => {
     const active = section.id === `page-${page}`;
     section.hidden = !active;
     section.classList.toggle('active', active);
+    if (active) {
+      section.dataset.pageName = page;
+      section.dataset.transition = changed ? pageMotion : 'none';
+    }
   });
   $$('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
   const [eyebrow, title] = PAGE_META[page];
   $('#page-eyebrow').textContent = eyebrow;
-  $('#page-title').textContent = title;
+  $('#page-title').textContent = page === 'dashboard' ? 'Home' : title;
   $('#sidebar').classList.remove('mobile-open');
   renderPage(page);
 }
@@ -435,7 +404,6 @@ function renderPage(page) {
   if (page === 'analytics') renderAnalytics(target);
   if (page === 'settings') renderSettings(target);
   refreshIcons(target);
-  renderScrollEffects(target);
 }
 
 function renderDashboard(target) {
@@ -445,45 +413,67 @@ function renderDashboard(target) {
   const income = sumByType(selected, 'income');
   const expense = sumByType(selected, 'expense');
   const difference = income - expense;
-  target.append(addPageHeading('Ringkasan keuangan', 'Pantau kondisi keuangan dan aktivitas terbaru.', [makeButton('Tambah transaksi', 'plus', 'btn btn-primary', 'new-transaction')]));
-  const filterRow = element('div', 'page-heading');
-  filterRow.append(element('div', '', `Periode: ${formatDate(range.start)} – ${formatDate(range.end)}`), periodControl('dashboard', dashboardPeriod, (event, from, to) => {
+
+  const heading = addPageHeading('Halo, ini ringkasanmu', 'Kondisi keuanganmu, tersusun dalam satu pandangan.', [makeButton('Tambah transaksi', 'plus', 'btn btn-primary', 'new-transaction')]);
+  heading.classList.add('home-heading');
+  target.append(heading);
+
+  const hero = element('section', 'home-hero');
+  const heroCopy = element('div', 'home-hero-copy');
+  const heroLabel = element('div', 'home-hero-label');
+  const heroIcon = document.createElement('i'); heroIcon.setAttribute('data-lucide', 'wallet-cards');
+  heroLabel.append(heroIcon, element('span', '', 'SALDO TERSEDIA'));
+  heroCopy.append(heroLabel, element('div', 'home-hero-balance', money(totals.balance)), element('p', 'home-hero-caption', 'Saldo setelah memperhitungkan pemasukan, pengeluaran, dan alokasi tabungan.'));
+  const heroVisual = element('div', 'home-hero-visual');
+  heroVisual.append(element('span', 'home-hero-orbit orbit-one'), element('span', 'home-hero-orbit orbit-two'));
+  const heroVisualCore = element('div', 'home-hero-visual-core');
+  const heroVisualIcon = document.createElement('i'); heroVisualIcon.setAttribute('data-lucide', 'activity');
+  heroVisualCore.append(heroVisualIcon);
+  heroVisual.append(heroVisualCore, element('span', 'home-hero-visual-caption', 'FINANCIAL PULSE'));
+  hero.append(heroCopy, heroVisual);
+  target.append(hero);
+
+  const filterRow = element('div', 'home-filter-row');
+  const filterCopy = element('div', 'home-filter-copy');
+  filterCopy.append(element('b', '', 'Aktivitas periode'), element('span', '', `Periode: ${formatDate(range.start)} – ${formatDate(range.end)}`));
+  filterRow.append(filterCopy, periodControl('dashboard', dashboardPeriod, (event, from, to) => {
     if (event) dashboardPeriod = event.target.value;
     if (from !== undefined) { dashboardStart = from; dashboardEnd = to; }
     renderPage('dashboard');
   }));
   target.append(filterRow);
 
-  const stats = element('div', 'stats-grid');
+  const stats = element('div', 'stats-grid home-stats');
   stats.append(
-    statCard('Saldo tersedia', money(totals.balance), 'Pemasukan − pengeluaran − alokasi tabungan', 'wallet', 'green'),
-    statCard('Pemasukan periode ini', money(income), 'Total pemasukan pada periode terpilih', 'trending-up', 'green'),
-    statCard('Pengeluaran periode ini', money(expense), 'Total pengeluaran pada periode terpilih', 'trending-down', 'red'),
-    statCard('Total tabungan', money(totals.savings), `${activeGoals(store).length} target aktif`, 'piggy-bank', 'orange')
+    statCard('Pemasukan periode ini', money(income), 'Total dana yang masuk', 'trending-up', 'green'),
+    statCard('Pengeluaran periode ini', money(expense), 'Total dana yang digunakan', 'trending-down', 'red'),
+    statCard('Total tabungan', money(totals.savings), `${activeGoals(store).length} target aktif`, 'vault', 'orange')
   );
   target.append(stats);
-  const net = element('div', 'card panel');
-  net.style.marginBottom = '16px';
-  const netRow = element('div', 'metric-row');
-  netRow.append(element('span', '', 'Selisih pemasukan dan pengeluaran'), element('b', difference >= 0n ? 'positive' : 'negative', money(difference)));
-  net.append(netRow);
+
+  const net = element('div', 'card panel home-net');
+  const netLabel = element('div', 'home-net-copy');
+  netLabel.append(element('span', '', 'ARUS KAS BERSIH'), element('small', '', 'Pemasukan dikurangi pengeluaran pada periode terpilih'));
+  const netRow = element('div', 'home-net-value');
+  netRow.append(element('b', difference >= 0n ? 'positive' : 'negative', money(difference)));
+  net.append(netLabel, netRow);
   target.append(net);
 
-  const chartsGrid = element('div', 'dashboard-grid');
+  const chartsGrid = element('div', 'dashboard-grid home-charts');
   const cashflow = makePanel('Arus kas', 'Perbandingan pemasukan dan pengeluaran', 'dash-cashflow-chart');
   const categoryPanel = makePanel('Pengeluaran per kategori', 'Distribusi pengeluaran periode ini', 'dash-category-chart');
   chartsGrid.append(cashflow, categoryPanel); target.append(chartsGrid);
   const series = buildCashflowSeries(selected, range);
   if (selected.length) renderChart('dash-cashflow-chart', 'bar', series.labels, [
-    { label: 'Pemasukan', data: series.income, backgroundColor: '#16A34A' },
-    { label: 'Pengeluaran', data: series.expense, backgroundColor: '#DC2626' }
+    { label: 'Pemasukan', data: series.income },
+    { label: 'Pengeluaran', data: series.expense }
   ]).catch((error) => logError('grafik dashboard', error));
   else cashflow.querySelector('.chart-wrap').replaceWith(emptyState('chart-no-axes-column-increasing', 'Belum ada data', 'Transaksi pada periode ini akan muncul di sini.'));
   const categories = buildExpenseCategories(selected);
   if (categories.length) renderChart('dash-category-chart', 'doughnut', categories.map((item) => item.name), [{ label: 'Pengeluaran', data: categories.map((item) => Number(item.value)) }]).catch((error) => logError('grafik kategori', error));
   else categoryPanel.querySelector('.chart-wrap').replaceWith(emptyState('chart-pie', 'Belum ada pengeluaran', 'Catat pengeluaran untuk melihat kategori terbesar.'));
 
-  const lower = element('div', 'dashboard-grid');
+  const lower = element('div', 'dashboard-grid home-lower');
   const recentPanel = element('section', 'card panel');
   const recentHeader = element('div', 'panel-header');
   const recentTitle = element('div'); recentTitle.append(element('h3', '', 'Transaksi terbaru'), element('p', '', 'Aktivitas keuangan terakhir'));
@@ -499,7 +489,7 @@ function renderDashboard(target) {
   goalHeader.append(goalTitle, makeButton('Kelola', 'arrow-up-right', 'btn btn-ghost btn-small', 'go-savings'));
   goalPanel.append(goalHeader);
   const goals = activeGoals(store).slice(0, 3);
-  if (!goals.length) goalPanel.append(emptyState('piggy-bank', 'Belum ada target', 'Buat target untuk mulai merencanakan tabungan.'));
+  if (!goals.length) goalPanel.append(emptyState('vault', 'Belum ada target', 'Buat target untuk mulai merencanakan tabungan.'));
   else goals.forEach((goal) => goalPanel.append(goalProgress(goal, false)));
   lower.append(recentPanel, goalPanel); target.append(lower);
   target.querySelector('[data-action="new-transaction"]')?.addEventListener('click', () => openTransactionDialog());
@@ -722,14 +712,14 @@ function renderSavings(target) {
   const totals = getFinancialTotals(store);
   const stats = element('div', 'stats-grid');
   stats.append(
-    statCard('Total tabungan', money(totals.savings), 'Dana yang sudah dialokasikan', 'piggy-bank', 'orange'),
+    statCard('Total tabungan', money(totals.savings), 'Dana yang sudah dialokasikan', 'vault', 'orange'),
     statCard('Saldo tersedia', money(totals.balance), 'Saldo setelah alokasi tabungan', 'wallet', 'green'),
     statCard('Target aktif', String(activeGoals(store).length), 'Target yang belum dihapus', 'target', ''),
     statCard('Riwayat perubahan', String(store.savings_history.filter((item) => !item.deleted_at).length), 'Setoran dan penarikan tercatat', 'history', '')
   ); target.append(stats);
   const goals = activeGoals(store).sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')));
   const grid = element('div', 'settings-grid');
-  if (!goals.length) grid.append(emptyState('piggy-bank', 'Belum ada target tabungan', 'Buat target pertama dan mulai alokasikan dana.'));
+  if (!goals.length) grid.append(emptyState('vault', 'Belum ada target tabungan', 'Buat target pertama dan mulai alokasikan dana.'));
   else goals.forEach((goal) => grid.append(goalProgress(goal, true)));
   target.append(grid);
   addButton.addEventListener('click', () => openGoalDialog());
@@ -835,6 +825,10 @@ function showGoalHistory(goal) {
 function renderAnalytics(target) {
   const range = getPeriodRange(analyticsPeriod, analyticsStart, analyticsEnd);
   const metrics = calculateAnalytics(store, range);
+  const themeColors = getComputedStyle(document.documentElement);
+  const successColor = themeColors.getPropertyValue('--success').trim() || '#159B72';
+  const primaryColor = themeColors.getPropertyValue('--primary').trim() || '#0F9F85';
+  const dangerColor = themeColors.getPropertyValue('--danger').trim() || '#D95757';
   target.append(addPageHeading('Analisis keuangan', 'Pahami pola arus kas dan kebiasaan pengeluaran.', []));
   const filterRow = element('div', 'page-heading');
   filterRow.append(element('div', '', `${formatDate(range.start)} – ${formatDate(range.end)}`), periodControl('analytics', analyticsPeriod, (event, from, to) => {
@@ -847,7 +841,7 @@ function renderAnalytics(target) {
     statCard('Total pemasukan', money(metrics.income), 'Pada periode terpilih', 'trending-up', 'green'),
     statCard('Total pengeluaran', money(metrics.expense), 'Pada periode terpilih', 'trending-down', 'red'),
     statCard('Arus kas bersih', money(metrics.net), 'Pemasukan dikurangi pengeluaran', 'activity', metrics.net >= 0 ? 'green' : 'red'),
-    statCard('Rasio alokasi tabungan', `${metrics.savingsRatio.toFixed(1).replace('.', ',')}%`, 'Alokasi bersih tabungan / pemasukan', 'piggy-bank', 'orange')
+    statCard('Rasio alokasi tabungan', `${metrics.savingsRatio.toFixed(1).replace('.', ',')}%`, 'Alokasi bersih tabungan / pemasukan', 'vault', 'orange')
   ); target.append(stats);
   const summary = element('section', 'card panel'); summary.style.marginBottom = '16px';
   summary.append(element('h3', '', 'Ringkasan periode'));
@@ -874,19 +868,19 @@ function renderAnalytics(target) {
   if (selected.length) {
     const cash = buildCashflowSeries(selected, range);
     renderChart('analytics-bar-chart', 'bar', cash.labels, [
-      { label: 'Pemasukan', data: cash.income, backgroundColor: '#16A34A' },
-      { label: 'Pengeluaran', data: cash.expense, backgroundColor: '#DC2626' }
+      { label: 'Pemasukan', data: cash.income, backgroundColor: successColor },
+      { label: 'Pengeluaran', data: cash.expense, backgroundColor: dangerColor }
     ]).catch((error) => logError('grafik analisis arus kas', error));
   } else grid.children[0].querySelector('.chart-wrap').replaceWith(emptyState('chart-column', 'Belum ada data', 'Transaksi akan membentuk grafik ini.'));
   const balance = buildBalanceSeries(store, range);
-  if (store.transactions.length || store.savings_history.length) renderChart('analytics-balance-chart', 'line', balance.labels, [{ label: 'Saldo tersedia', data: balance.values, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,.10)' }]).catch((error) => logError('grafik saldo', error));
+  if (store.transactions.length || store.savings_history.length) renderChart('analytics-balance-chart', 'line', balance.labels, [{ label: 'Saldo tersedia', data: balance.values, borderColor: primaryColor, backgroundColor: primaryColor + '22' }]).catch((error) => logError('grafik saldo', error));
   else grid.children[1].querySelector('.chart-wrap').replaceWith(emptyState('chart-line', 'Belum ada data', 'Grafik saldo muncul setelah ada transaksi.'));
   const category = buildExpenseCategories(selected);
   if (category.length) renderChart('analytics-doughnut-chart', 'doughnut', category.map((item) => item.name), [{ label: 'Pengeluaran', data: category.map((item) => Number(item.value)) }]).catch((error) => logError('grafik kategori analisis', error));
   else grid.children[2].querySelector('.chart-wrap').replaceWith(emptyState('chart-pie', 'Belum ada pengeluaran', 'Belum ada kategori untuk dibandingkan.'));
   const savings = buildSavingsSeries(store, range);
-  if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: '#16A34A', backgroundColor: 'rgba(22,163,74,.10)' }]).catch((error) => logError('grafik tabungan', error));
-  else grid.children[3].querySelector('.chart-wrap').replaceWith(emptyState('piggy-bank', 'Belum ada riwayat', 'Tambahkan dana ke target untuk melihat progres.'));
+  if (store.savings_history.length) renderChart('analytics-savings-chart', 'line', savings.labels, [{ label: 'Total tabungan', data: savings.values, borderColor: successColor, backgroundColor: successColor + '22' }]).catch((error) => logError('grafik tabungan', error));
+  else grid.children[3].querySelector('.chart-wrap').replaceWith(emptyState('vault', 'Belum ada riwayat', 'Tambahkan dana ke target untuk melihat progres.'));
 }
 
 function renderSettings(target) {
@@ -993,20 +987,11 @@ async function handleRestoreFile(event) {
 }
 
 function bindGlobalEvents() {
-  $$('[data-page]').forEach((button) => button.addEventListener('click', () => {
-    button.classList.remove('bubble-ripple');
-    // Reflow restarts the short ripple without delaying the page switch.
-    void button.offsetWidth;
-    button.classList.add('bubble-ripple');
-    animateNavTap(button);
-    window.setTimeout(() => button.classList.remove('bubble-ripple'), 520);
-    setPage(button.dataset.page);
-  }));
+  $$('[data-page]').forEach((button) => button.addEventListener('click', () => setPage(button.dataset.page)));
   $('#theme-button').addEventListener('click', cycleTheme);
-  $('#mobile-menu-button').addEventListener('click', () => $('#sidebar').classList.toggle('mobile-open'));
   $('#logout-button').addEventListener('click', async () => {
     if (!activeUser) { showAuthScreen(); return; }
-    try { await signOut(); } catch (error) { logError('logout', error); toast('Logout cloud gagal. Coba lagi setelah koneksi tersedia.', 'error'); return; }
+    try { const auth = await loadCloudModules(); await auth.signOut(); } catch (error) { logError('logout', error); toast('Logout cloud gagal. Coba lagi setelah koneksi tersedia.', 'error'); return; }
     showAuthScreen(); toast('Anda telah keluar.');
   });
   $('#account-button').addEventListener('click', () => {
@@ -1021,24 +1006,27 @@ function bindGlobalEvents() {
 async function initialize() {
   bindGlobalEvents();
   applyTheme();
+  showAuthScreen();
   try {
-    const initialUser = await getInitialSession();
+    const auth = await loadCloudModules();
+    const initialUser = await auth.getInitialSession();
     if (initialUser) await activateUser(initialUser);
     else showAuthScreen();
+
+    auth.listenAuthChanges((user, eventName) => {
+      if (eventName === 'PASSWORD_RECOVERY') {
+        $('#auth-screen').hidden = false; $('#app-shell').hidden = true;
+        renderAuth('reset'); return;
+      }
+      if (user) activateUser(user);
+      else if (activeUser) showAuthScreen();
+    });
+    if (!auth.authAvailable()) setSyncStatus('local');
   } catch (error) {
     logError('memuat sesi', error);
     showAuthScreen();
-    toast('Sesi cloud belum dapat diperiksa. Anda dapat memakai mode lokal.', 'error');
+    toast('Koneksi akun belum tersedia. Form login tetap tampil; mode lokal juga bisa digunakan.', 'error');
   }
-  listenAuthChanges((user, eventName) => {
-    if (eventName === 'PASSWORD_RECOVERY') {
-      $('#auth-screen').hidden = false; $('#app-shell').hidden = true;
-      renderAuth('reset'); return;
-    }
-    if (user) activateUser(user);
-    else if (activeUser) showAuthScreen();
-  });
-  if (!authAvailable()) setSyncStatus('local');
 }
 
 initialize();

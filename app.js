@@ -1,6 +1,4 @@
 import { CONFIG, DEFAULT_CATEGORIES, PAGE_META } from './config.js';
-import { supabase } from './supabase.js';
-import { getInitialSession, listenAuthChanges, signIn, signUp, requestPasswordReset, updatePassword, signOut, authAvailable } from './auth.js';
 import { loadStore, saveStore, createEmptyStore, isValidAmount } from './storage.js';
 import { $, $$, money, numberID, formatDate, localISODate, toast, confirmDialog, logError, refreshIcons, element, emptyState, debounce } from './ui.js';
 import { saveTransaction, deleteTransaction, activeTransactions, findTransaction } from './transactions.js';
@@ -27,6 +25,41 @@ let themeMode = (() => { try { return localStorage.getItem('personal-finance:the
 let syncTimer = null;
 let syncRunning = false;
 let syncAgain = false;
+
+// Cloud modules are loaded lazily so the login UI can render before the external
+// Supabase SDK/CDN finishes loading. auth.js and supabase.js remain unchanged.
+let supabase = null;
+let authApi = null;
+let cloudModulesPromise = null;
+
+function hasSupabaseConfig() {
+  return Boolean(
+    CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY &&
+    !CONFIG.SUPABASE_URL.includes('YOUR-PROJECT') &&
+    !CONFIG.SUPABASE_ANON_KEY.includes('YOUR_SUPABASE')
+  );
+}
+
+function authAvailable() {
+  return authApi ? authApi.authAvailable() : hasSupabaseConfig();
+}
+
+function loadCloudModules() {
+  if (!cloudModulesPromise) {
+    cloudModulesPromise = Promise.all([
+      import('./auth.js'),
+      import('./supabase.js')
+    ]).then(([auth, cloud]) => {
+      authApi = auth;
+      supabase = cloud.supabase;
+      return authApi;
+    }).catch((error) => {
+      cloudModulesPromise = null;
+      throw error;
+    });
+  }
+  return cloudModulesPromise;
+}
 
 const pageIds = ['dashboard', 'transactions', 'savings', 'analytics', 'settings'];
 const today = () => localISODate(new Date());
@@ -227,22 +260,23 @@ async function handleAuthSubmit(event) {
   const submit = form.querySelector('button[type="submit"]');
   submit.disabled = true; submit.textContent = 'Memproses…';
   try {
+    const auth = await loadCloudModules();
     if (mode === 'login') {
-      const user = await signIn(email, password);
+      const user = await auth.signIn(email, password);
       await activateUser(user);
     } else if (mode === 'register') {
-      const result = await signUp(email, password);
+      const result = await auth.signUp(email, password);
       if (result.user && !result.session) {
         renderAuth('login', { type: 'success', text: 'Pendaftaran berhasil. Periksa email untuk verifikasi, lalu masuk.' });
       } else if (result.user) {
         await activateUser(result.user);
       }
     } else if (mode === 'forgot') {
-      await requestPasswordReset(email);
+      await auth.requestPasswordReset(email);
       renderAuth('login', { type: 'success', text: 'Jika email terdaftar, tautan pemulihan telah dikirim. Periksa kotak masuk dan spam.' });
     } else {
-      await updatePassword(password);
-      await signOut();
+      await auth.updatePassword(password);
+      await auth.signOut();
       showAuthScreen();
       renderAuth('login', { type: 'success', text: 'Password berhasil diperbarui. Silakan masuk dengan password baru.' });
     }
@@ -955,7 +989,7 @@ function bindGlobalEvents() {
   $('#theme-button').addEventListener('click', cycleTheme);
   $('#logout-button').addEventListener('click', async () => {
     if (!activeUser) { showAuthScreen(); return; }
-    try { await signOut(); } catch (error) { logError('logout', error); toast('Logout cloud gagal. Coba lagi setelah koneksi tersedia.', 'error'); return; }
+    try { const auth = await loadCloudModules(); await auth.signOut(); } catch (error) { logError('logout', error); toast('Logout cloud gagal. Coba lagi setelah koneksi tersedia.', 'error'); return; }
     showAuthScreen(); toast('Anda telah keluar.');
   });
   $('#account-button').addEventListener('click', () => {
@@ -970,24 +1004,29 @@ function bindGlobalEvents() {
 async function initialize() {
   bindGlobalEvents();
   applyTheme();
+
+  // Render immediately: never leave the auth card blank while a CDN import is pending.
+  showAuthScreen();
   try {
-    const initialUser = await getInitialSession();
+    const auth = await loadCloudModules();
+    const initialUser = await auth.getInitialSession();
     if (initialUser) await activateUser(initialUser);
     else showAuthScreen();
+
+    auth.listenAuthChanges((user, eventName) => {
+      if (eventName === 'PASSWORD_RECOVERY') {
+        $('#auth-screen').hidden = false; $('#app-shell').hidden = true;
+        renderAuth('reset'); return;
+      }
+      if (user) activateUser(user);
+      else if (activeUser) showAuthScreen();
+    });
+    if (!auth.authAvailable()) setSyncStatus('local');
   } catch (error) {
     logError('memuat sesi', error);
     showAuthScreen();
-    toast('Sesi cloud belum dapat diperiksa. Anda dapat memakai mode lokal.', 'error');
+    toast('Koneksi akun belum tersedia. Form login tetap tampil; mode lokal juga bisa digunakan.', 'error');
   }
-  listenAuthChanges((user, eventName) => {
-    if (eventName === 'PASSWORD_RECOVERY') {
-      $('#auth-screen').hidden = false; $('#app-shell').hidden = true;
-      renderAuth('reset'); return;
-    }
-    if (user) activateUser(user);
-    else if (activeUser) showAuthScreen();
-  });
-  if (!authAvailable()) setSyncStatus('local');
 }
 
 initialize();

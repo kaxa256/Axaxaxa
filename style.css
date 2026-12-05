@@ -313,19 +313,50 @@ tr:hover td { background: color-mix(in srgb, var(--primary-soft) 27%, transparen
 .home-charts { grid-template-columns: minmax(0, 1.55fr) minmax(260px, .9fr); }
 .home-lower { grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); }
 
-/* Page-specific entrance motion: transform and opacity only for high refresh-rate screens. */
-.page.active[data-transition="home"] { animation: page-home-in .52s cubic-bezier(.16,1.25,.3,1) both; }
-.page.active[data-transition="slide"] { animation: page-slide-in .42s cubic-bezier(.2,.85,.25,1) both; }
-.page.active[data-transition="spring"] { animation: page-spring-in .56s cubic-bezier(.18,1.5,.32,1) both; }
-.page.active[data-transition="rise"] { animation: page-rise-in .44s cubic-bezier(.2,.9,.25,1) both; }
-.page.active[data-transition="tilt"] { animation: page-tilt-in .48s cubic-bezier(.18,1.1,.3,1) both; }
-@keyframes page-home-in { from { opacity: 0; transform: translate3d(0,12px,0) scale(.985); } to { opacity: 1; transform: translate3d(0,0,0) scale(1); } }
-@keyframes page-slide-in { from { opacity: 0; transform: translate3d(22px,0,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-@keyframes page-spring-in { 0% { opacity: 0; transform: translate3d(0,17px,0) scale(.96); } 70% { opacity: 1; transform: translate3d(0,-2px,0) scale(1.008); } 100% { transform: translate3d(0,0,0) scale(1); } }
-@keyframes page-rise-in { from { opacity: 0; transform: translate3d(0,18px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-@keyframes page-tilt-in { from { opacity: 0; transform: translate3d(0,8px,0) rotateX(1.2deg) scale(.99); } to { opacity: 1; transform: translate3d(0,0,0) rotateX(0) scale(1); } }
+/* Liquid-glass page transition: restrained depth, a soft glass sheen, no layout reflow. */
+.page { position: relative; isolation: isolate; transform-origin: 50% 18%; }
+.page.active[data-transition="glass"] {
+  animation: page-glass-enter 420ms cubic-bezier(.2,.72,.22,1) both;
+  will-change: transform, opacity;
+}
+.page.active[data-transition="glass"]::after {
+  content: "";
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: linear-gradient(112deg, transparent 22%, color-mix(in srgb, var(--glass-highlight, rgba(255,255,255,.22)) 72%, transparent) 48%, transparent 72%);
+  transform: translate3d(-7%,0,0);
+  animation: glass-page-sheen 560ms cubic-bezier(.2,.7,.25,1) both;
+}
+@keyframes page-glass-enter {
+  0% { opacity: 0; transform: translate3d(0,10px,0) scale(.986); }
+  58% { opacity: 1; transform: translate3d(0,-1px,0) scale(1.002); }
+  100% { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
+@keyframes glass-page-sheen {
+  0% { opacity: 0; transform: translate3d(-7%,0,0); }
+  22% { opacity: .34; }
+  100% { opacity: 0; transform: translate3d(7%,0,0); }
+}
+/* Content arrives just after the page surface, with only compositor-friendly properties. */
+.page.active[data-transition="glass"] > .page-heading,
+.page.active[data-transition="glass"] > .card,
+.page.active[data-transition="glass"] > .home-hero {
+  animation: glass-content-arrive 380ms cubic-bezier(.2,.72,.22,1) both;
+}
+.page.active[data-transition="glass"] > .card:nth-of-type(2) { animation-delay: 35ms; }
+.page.active[data-transition="glass"] > .card:nth-of-type(3) { animation-delay: 65ms; }
+@keyframes glass-content-arrive {
+  from { opacity: 0; transform: translate3d(0,7px,0) scale(.994); }
+  to { opacity: 1; transform: translate3d(0,0,0) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .page.active[data-transition], .nav-link, .nav-link svg, .card, .icon-button, .avatar-button { animation: none !important; transition: none !important; }
+  .page.active[data-transition], .page.active[data-transition]::after,
+  .page.active[data-transition] > *, .nav-link, .nav-link svg,
+  .card, .icon-button, .avatar-button { animation: none !important; transition: none !important; }
 }
 .sidebar { flex-direction: row; align-items: center; justify-content: center; }
 .main-nav .nav-link span { white-space: nowrap; }

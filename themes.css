@@ -1,63 +1,78 @@
+/* PERSONAL FINANCE — MOSS GREEN THEME TOKENS */
 :root {
   color-scheme: light;
-  --bg: #F1FAFC;
-  --surface: #FFFFFF;
-  --surface-muted: #E5F4F6;
-  --surface-hover: #D9F0F3;
-  --text: #102D35;
-  --text-soft: #55727A;
-  --text-faint: #829BA1;
-  --border: #D7E9EC;
-  --primary: #0B91A5;
-  --primary-strong: #087487;
-  --primary-soft: #DDF4F7;
-  --success: #159B88;
-  --success-soft: #DFF6F0;
-  --danger: #D95757;
-  --danger-soft: #FDECEC;
-  --warning: #C38A35;
-  --warning-soft: #FBF2DF;
-  --shadow-sm: 0 5px 16px rgba(12, 75, 90, .05);
-  --shadow-md: 0 18px 48px rgba(12, 75, 90, .10);
-  --shadow-glass: 0 18px 50px rgba(5, 91, 112, .16), inset 0 1px 0 rgba(255,255,255,.7);
+  --bg: #F3F5EC;
+  --surface: #FCFDF9;
+  --surface-muted: #E9EDDF;
+  --surface-hover: #DDE5CF;
+  --text: #20271B;
+  --text-soft: #66715A;
+  --text-faint: #89927D;
+  --border: #DCE3D0;
+  --primary: #687D3F;
+  --primary-strong: #53672F;
+  --primary-soft: #E5EBD8;
+  --success: #4E8054;
+  --success-soft: #E0EDE0;
+  --danger: #C65C52;
+  --danger-soft: #F8E8E5;
+  --warning: #A77B35;
+  --warning-soft: #F4EEDC;
+  --shadow-sm: 0 5px 16px rgba(42, 57, 25, .055);
+  --shadow-md: 0 18px 48px rgba(35, 49, 20, .12);
+  --shadow-glass: 0 18px 50px rgba(46, 65, 25, .14), inset 0 1px 0 rgba(255,255,255,.76);
   --radius-sm: 12px;
   --radius-md: 20px;
   --radius-lg: 28px;
   --sidebar-width: 0px;
 }
-/* Near-black Ocean Teal: restrained accents, no neon surfaces or glow. */
-:root[data-theme="dark"], :root[data-theme="system"].theme-dark {
+
+:root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #050708;
-  --surface: #0B0F10;
-  --surface-muted: #101819;
-  --surface-hover: #172223;
-  --text: #E3EBEB;
-  --text-soft: #A2B2B3;
-  --text-faint: #718486;
-  --border: #202D2F;
-  --primary: #4F8588;
-  --primary-strong: #3D6E72;
-  --primary-soft: #142426;
-  --success: #668F83;
-  --success-soft: #14231F;
-  --danger: #C47777;
-  --danger-soft: #2B191B;
-  --warning: #B89A68;
-  --warning-soft: #292317;
-  --shadow-sm: 0 5px 18px rgba(0,0,0,.28);
-  --shadow-md: 0 18px 48px rgba(0,0,0,.48);
-  --shadow-glass: 0 20px 54px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.035);
+  --bg: #030503;
+  --surface: #090D09;
+  --surface-muted: #111811;
+  --surface-hover: #192419;
+  --text: #F0F4E9;
+  --text-soft: #B0BBA5;
+  --text-faint: #7F8B75;
+  --border: #253222;
+  --primary: #A5C66C;
+  --primary-strong: #C0DB8D;
+  --primary-soft: #1A2817;
+  --success: #82B985;
+  --success-soft: #142518;
+  --danger: #F08076;
+  --danger-soft: #301715;
+  --warning: #D9B36C;
+  --warning-soft: #2B2415;
+  --shadow-sm: 0 5px 18px rgba(0,0,0,.32);
+  --shadow-md: 0 18px 48px rgba(0,0,0,.55);
+  --shadow-glass: 0 20px 54px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.055);
 }
+
 @media (prefers-color-scheme: dark) {
   :root[data-theme="system"] {
     color-scheme: dark;
-    --bg: #050708; --surface: #0B0F10; --surface-muted: #101819; --surface-hover: #172223;
-    --text: #E3EBEB; --text-soft: #A2B2B3; --text-faint: #718486; --border: #202D2F;
-    --primary: #4F8588; --primary-strong: #3D6E72; --primary-soft: #142426;
-    --success: #668F83; --success-soft: #14231F; --danger: #C47777; --danger-soft: #2B191B;
-    --warning: #B89A68; --warning-soft: #292317;
-    --shadow-sm: 0 5px 18px rgba(0,0,0,.28); --shadow-md: 0 18px 48px rgba(0,0,0,.48);
-    --shadow-glass: 0 20px 54px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.035);
+    --bg: #030503;
+    --surface: #090D09;
+    --surface-muted: #111811;
+    --surface-hover: #192419;
+    --text: #F0F4E9;
+    --text-soft: #B0BBA5;
+    --text-faint: #7F8B75;
+    --border: #253222;
+    --primary: #A5C66C;
+    --primary-strong: #C0DB8D;
+    --primary-soft: #1A2817;
+    --success: #82B985;
+    --success-soft: #142518;
+    --danger: #F08076;
+    --danger-soft: #301715;
+    --warning: #D9B36C;
+    --warning-soft: #2B2415;
+    --shadow-sm: 0 5px 18px rgba(0,0,0,.32);
+    --shadow-md: 0 18px 48px rgba(0,0,0,.55);
+    --shadow-glass: 0 20px 54px rgba(0,0,0,.68), inset 0 1px 0 rgba(255,255,255,.055);
   }
 }

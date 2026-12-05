@@ -1,5 +1,27 @@
 let chartLoadPromise = null;
 const instances = new Map();
+const pendingObservers = new Set();
+
+function waitUntilNearViewport(canvas) {
+  if (!canvas.isConnected) return Promise.resolve(false);
+  if (!('IntersectionObserver' in window)) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (visible) => {
+      if (settled) return;
+      settled = true;
+      observer.disconnect();
+      pendingObservers.delete(cancel);
+      resolve(visible && canvas.isConnected);
+    };
+    const cancel = () => finish(false);
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) finish(true);
+    }, { rootMargin: '140px 0px' });
+    pendingObservers.add(cancel);
+    observer.observe(canvas);
+  });
+}
 
 function loadChartJs() {
   if (window.Chart) return Promise.resolve(window.Chart);
@@ -29,8 +51,10 @@ function palette() {
 export async function renderChart(canvasId, type, labels, datasets, options = {}) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
+  // Grafik di bawah layar ditunda sampai mendekati viewport agar halaman awal ringan.
+  if (!await waitUntilNearViewport(canvas)) return;
   const Chart = await loadChartJs();
-  // Navigasi dapat terjadi saat CDN masih dimuat; jangan membuat chart untuk canvas yang sudah dilepas.
+  // Navigasi dapat terjadi saat observer/CDN berjalan; jangan buat chart untuk canvas lama.
   if (!canvas.isConnected) return;
   const colors = palette();
   const previous = instances.get(canvasId);
@@ -40,8 +64,9 @@ export async function renderChart(canvasId, type, labels, datasets, options = {}
     ...dataset,
     borderWidth: dataset.borderWidth ?? (type === 'line' ? 2 : 0),
     borderRadius: type === 'bar' ? 6 : undefined,
-    tension: type === 'line' ? 0.32 : undefined,
-    pointRadius: type === 'line' ? 2 : undefined,
+    tension: type === 'line' ? 0.2 : undefined,
+    pointRadius: type === 'line' ? 0 : undefined,
+    pointHoverRadius: type === 'line' ? 3 : undefined,
     fill: type === 'line' ? false : undefined,
     backgroundColor: dataset.backgroundColor || (isPie
       ? ['#2563EB', '#16A34A', '#F59E0B', '#EC4899', '#8B5CF6', '#06B6D4', '#F97316', '#64748B']
@@ -54,10 +79,13 @@ export async function renderChart(canvasId, type, labels, datasets, options = {}
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: { duration: 350 },
+      animation: false,
+      responsiveAnimationDuration: 0,
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+      resizeDelay: 120,
       plugins: {
-        legend: { display: isPie || options.legend === true, position: 'bottom', labels: { color: colors.text, boxWidth: 9, usePointStyle: true, padding: 15, font: { size: 10 } } },
-        tooltip: { callbacks: { label(context) { const value = Number(context.raw) || 0; return `${context.dataset.label || context.label}: ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)}`; } } }
+        legend: { display: isPie || options.legend === true, position: 'bottom', labels: { color: colors.text, boxWidth: 9, usePointStyle: true, padding: 12, font: { size: 10 } } },
+        tooltip: { animation: { duration: 0 }, callbacks: { label(context) { const value = Number(context.raw) || 0; return `${context.dataset.label || context.label}: ${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value)}`; } } }
       },
       scales: isPie ? {} : {
         x: { grid: { display: false }, ticks: { color: colors.text, maxRotation: 0, autoSkip: true, font: { size: 9 } } },
@@ -69,6 +97,8 @@ export async function renderChart(canvasId, type, labels, datasets, options = {}
 }
 
 export function destroyCharts() {
+  // Lepas observer grafik yang belum terlihat agar tidak menahan canvas lama.
+  for (const cancel of [...pendingObservers]) cancel();
   for (const chart of instances.values()) chart.destroy();
   instances.clear();
 }

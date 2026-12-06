@@ -8,20 +8,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 a { color: inherit; text-decoration: none; }
 svg { display: block; }
 .app-shell { min-height: 100vh; }
-.sidebar { width: var(--sidebar-width); position: fixed; inset: 0 auto 0 0; z-index: 30; display: flex; flex-direction: column; padding: 26px 18px 18px; background: var(--surface); border-right: 1px solid var(--border); }
 .brand, .auth-brand { display: flex; align-items: center; gap: 11px; font-size: 14px; letter-spacing: .055em; font-weight: 600; white-space: nowrap; }
 .brand { padding: 0 10px 32px; }
 .brand-name b, .auth-brand b { color: var(--primary); font-weight: 800; }
 .brand-mark { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--primary); color: #fff; box-shadow: 0 6px 14px rgba(37,99,235,.2); }
 .brand-mark svg { width: 20px; height: 20px; }
-.sidebar-caption { padding: 0 12px 12px; color: var(--text-faint); font-weight: 700; letter-spacing: .12em; font-size: 10px; }
-.main-nav { display: grid; gap: 6px; }
-.nav-link { width: 100%; min-height: 46px; border: 0; display: flex; align-items: center; gap: 13px; padding: 0 13px; text-align: left; border-radius: 12px; color: var(--text-soft); background: transparent; font-weight: 550; transition: background .18s ease, color .18s ease, transform .18s ease; }
-.nav-link svg { width: 18px; height: 18px; stroke-width: 1.9; }
-.nav-link:hover { background: var(--surface-muted); color: var(--text); }
-.nav-link:active { transform: scale(.985); }
-.nav-link.active { color: var(--primary); background: var(--primary-soft); font-weight: 700; }
-.sidebar-bottom { margin-top: auto; display: grid; gap: 12px; }
 .sync-card { display: flex; align-items: center; gap: 10px; padding: 13px 11px; border: 1px solid var(--border); background: var(--surface-muted); border-radius: 13px; }
 .sync-card b { display: block; font-size: 12px; font-weight: 650; }
 .sync-card small { display: block; margin-top: 3px; color: var(--text-faint); font-size: 10px; }

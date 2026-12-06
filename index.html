@@ -11,15 +11,17 @@
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="themes.css">
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="responsive.css">
-  <link rel="stylesheet" href="visual-refinement.css">
+  <link rel="stylesheet" href="style.css?v=20261206-r2">
+  <link rel="stylesheet" href="responsive.css?v=20261206-r2">
+  <link rel="stylesheet" href="visual-refinement.css?v=20261206-r2">
+  <!-- Dedicated floating navigation layer; versioned URL bypasses stale mobile CSS cache. -->
+  <link rel="stylesheet" href="floating-nav.css?v=20261206-r2">
   <!-- Optional visual libraries load independently; they never hold the login UI. -->
   <script async src="https://unpkg.com/lucide@1.87.0/dist/umd/lucide.min.js" onload="window.lucide?.createIcons?.()"></script>
   <script async src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.26/dist/sweetalert2.all.min.js"></script>
   <!-- Optional motion layer: GSAP + ScrollTrigger + Lenis are loaded lazily by motion.js. -->
   <script type="module" src="motion.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=20261206-r2"></script>
 </head>
 <body>
   <div id="toast-region" class="toast-region" aria-live="polite"></div>
@@ -40,13 +42,16 @@
         <span class="brand-name">PERSONAL <b>FINANCE</b></span>
       </a>
       <div class="sidebar-caption">MENU UTAMA</div>
-      <nav class="main-nav" aria-label="Navigasi utama">
-        <button class="nav-link active" data-page="dashboard"><i data-lucide="layout-dashboard"></i><span>Home</span></button>
-        <button class="nav-link" data-page="transactions"><i data-lucide="arrow-left-right"></i><span>Transaksi</span></button>
-        <button class="nav-link" data-page="savings"><i data-lucide="vault"></i><span>Tabungan</span></button>
-        <button class="nav-link" data-page="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analisis</span></button>
-        <button class="nav-link" data-page="settings"><i data-lucide="settings-2"></i><span>Pengaturan</span></button>
+      <nav class="main-nav" id="main-nav" aria-label="Navigasi utama">
+        <button class="nav-link active" data-page="dashboard" type="button"><i data-lucide="layout-dashboard"></i><span>Home</span></button>
+        <button class="nav-link" data-page="transactions" type="button"><i data-lucide="arrow-left-right"></i><span>Transaksi</span></button>
+        <button class="nav-link" data-page="savings" type="button"><i data-lucide="vault"></i><span>Tabungan</span></button>
+        <button class="nav-link" data-page="analytics" type="button"><i data-lucide="chart-no-axes-combined"></i><span>Analisis</span></button>
+        <button class="nav-link" data-page="settings" type="button"><i data-lucide="settings-2"></i><span>Pengaturan</span></button>
       </nav>
+      <button class="nav-dock-trigger" id="nav-dock-trigger" type="button" aria-controls="main-nav" aria-expanded="true" aria-label="Sembunyikan navigasi">
+        <i data-lucide="menu" aria-hidden="true"></i>
+      </button>
       <div class="sidebar-bottom">
         <div class="sync-card">
           <span class="sync-dot" id="sidebar-sync-dot"></span>
@@ -54,9 +59,6 @@
         </div>
       </div>
     </aside>
-    <button class="nav-dock-trigger" id="nav-dock-trigger" type="button" aria-controls="sidebar" aria-expanded="true" aria-label="Tutup navigasi">
-      <i data-lucide="menu"></i>
-    </button>
 
     <div class="main-area">
       <header class="topbar">

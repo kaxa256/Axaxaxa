@@ -25,6 +25,9 @@ let themeMode = (() => { try { return localStorage.getItem('personal-finance:the
 let syncTimer = null;
 let syncRunning = false;
 let syncAgain = false;
+let navDockIdleTimer = null;
+let navLastScrollY = window.scrollY || 0;
+let authRenderVersion = 0;
 
 // Cloud modules load only when needed. The auth screen is rendered immediately,
 // so a slow Supabase SDK/CDN cannot leave the login card blank.
@@ -187,6 +190,7 @@ async function activateUser(user) {
   store = loadStore(userKey);
   $('#auth-screen').hidden = true;
   $('#app-shell').hidden = false;
+  setNavDockExpanded(true);
   setSyncStatus('pending');
   renderPage(currentPage);
   if (navigator.onLine && supabase) {
@@ -207,6 +211,7 @@ function startGuestMode() {
   store = loadStore('guest');
   $('#auth-screen').hidden = true;
   $('#app-shell').hidden = false;
+  setNavDockExpanded(true);
   setSyncStatus('local');
   renderPage('dashboard');
   toast('Mode lokal aktif. Data hanya berada di perangkat ini.');
@@ -224,7 +229,7 @@ function renderAuth(mode = 'login', notice = '') {
       : mode === 'reset'
         ? 'Gunakan password baru yang kuat untuk akun Anda.'
         : 'Kelola pemasukan, pengeluaran, dan target tabungan dalam satu tempat.';
-  card.innerHTML = `
+  const markup = `
     <h1>${title}</h1>
     <p class="auth-desc">${desc}</p>
     ${notice ? `<div class="auth-notice ${notice.type || ''}" id="auth-notice" role="status"></div>` : ''}
@@ -239,14 +244,51 @@ function renderAuth(mode = 'login', notice = '') {
     ${mode === 'login' ? `<div class="auth-actions"><button class="text-button" type="button" data-auth-mode="forgot">Lupa password?</button><button class="text-button" type="button" data-auth-mode="register">Buat akun</button></div>` : `<div class="auth-actions"><button class="text-button" type="button" data-auth-mode="login">Kembali ke login</button>${mode === 'register' ? '<span class="form-hint">Sudah punya akun?</span>' : ''}</div>`}
     ${mode === 'login' || mode === 'register' ? '<div class="auth-divider">ATAU</div><button class="btn btn-secondary btn-block" type="button" id="continue-local">Gunakan tanpa akun · Mode lokal</button>' : ''}
   `;
-  card.classList.remove('auth-flip-in');
-  void card.offsetWidth;
-  card.classList.add('auth-flip-in');
-  if (notice && $('#auth-notice', card)) $('#auth-notice', card).textContent = String(notice.text || '');
-  card.querySelectorAll('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => renderAuth(button.dataset.authMode)));
-  $('#continue-local', card)?.addEventListener('click', startGuestMode);
-  $('#auth-form', card)?.addEventListener('submit', handleAuthSubmit);
-  refreshIcons();
+
+  const mountCardContent = () => {
+    card.innerHTML = markup;
+    if (notice && $('#auth-notice', card)) $('#auth-notice', card).textContent = String(notice.text || '');
+    card.querySelectorAll('[data-auth-mode]').forEach((button) => button.addEventListener('click', () => renderAuth(button.dataset.authMode)));
+    $('#continue-local', card)?.addEventListener('click', startGuestMode);
+    $('#auth-form', card)?.addEventListener('submit', handleAuthSubmit);
+    card.dataset.authReady = 'true';
+    refreshIcons();
+  };
+
+  const canFlip = card.dataset.authReady === 'true'
+    && typeof card.animate === 'function'
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (!canFlip) {
+    mountCardContent();
+    return;
+  }
+
+  const renderVersion = ++authRenderVersion;
+  card.getAnimations().forEach((animation) => animation.cancel());
+  const flipOut = card.animate(
+    [
+      { transform: 'perspective(1200px) rotateY(0deg) scale(1)', opacity: 1, filter: 'blur(0)' },
+      { transform: 'perspective(1200px) rotateY(88deg) scale(.97)', opacity: .24, filter: 'blur(3px)' }
+    ],
+    { duration: 235, easing: 'cubic-bezier(.68, 0, .82, .18)' }
+  );
+
+  flipOut.onfinish = () => {
+    if (renderVersion !== authRenderVersion) return;
+    flipOut.cancel();
+    mountCardContent();
+    const flipIn = card.animate(
+      [
+        { transform: 'perspective(1200px) rotateY(-88deg) scale(.97)', opacity: .24, filter: 'blur(3px)' },
+        { transform: 'perspective(1200px) rotateY(0deg) scale(1)', opacity: 1, filter: 'blur(0)' }
+      ],
+      { duration: 510, easing: 'cubic-bezier(.16, 1, .3, 1)' }
+    );
+    flipIn.onfinish = () => {
+      if (renderVersion === authRenderVersion) flipIn.cancel();
+    };
+  };
 }
 
 async function handleAuthSubmit(event) {
@@ -305,17 +347,18 @@ function setPage(page) {
   if (!pageIds.includes(page)) return;
   const changed = currentPage !== page;
   currentPage = page;
-  // Glass transition is shared by every app page; the page identity remains
-  // available through data-page-name for subtle per-page tuning in CSS.
-  const pageMotion = 'glass';
+  const pageMotion = {
+    dashboard: 'home',
+    transactions: 'slide',
+    savings: 'spring',
+    analytics: 'rise',
+    settings: 'tilt'
+  };
   $$('.page').forEach((section) => {
     const active = section.id === `page-${page}`;
     section.hidden = !active;
     section.classList.toggle('active', active);
-    if (active) {
-      section.dataset.pageName = page;
-      section.dataset.transition = changed ? pageMotion : 'none';
-    }
+    if (active) section.dataset.transition = changed ? pageMotion[page] : 'none';
   });
   $$('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
   const [eyebrow, title] = PAGE_META[page];
@@ -986,8 +1029,67 @@ async function handleRestoreFile(event) {
   }
 }
 
+function setNavDockExpanded(expanded, scheduleCollapse = true) {
+  const shell = $('#app-shell');
+  const sidebar = $('#sidebar');
+  const trigger = $('#nav-dock-trigger');
+  if (!shell || !sidebar || !trigger) return;
+
+  window.clearTimeout(navDockIdleTimer);
+  shell.classList.toggle('nav-dock-collapsed', !expanded);
+  sidebar.inert = !expanded;
+  sidebar.toggleAttribute('inert', !expanded);
+  sidebar.setAttribute('aria-hidden', String(!expanded));
+  trigger.setAttribute('aria-expanded', String(expanded));
+  const label = expanded ? 'Navigasi terbuka' : 'Buka navigasi';
+  trigger.setAttribute('aria-label', label);
+  trigger.title = label;
+
+  if (expanded && scheduleCollapse) {
+    navDockIdleTimer = window.setTimeout(() => {
+      const pointerInside = sidebar.matches(':hover');
+      const focusInside = sidebar.contains(document.activeElement);
+      if (pointerInside || focusInside) {
+        setNavDockExpanded(true, true);
+        return;
+      }
+      setNavDockExpanded(false, false);
+    }, 6800);
+  }
+}
+
 function bindGlobalEvents() {
-  $$('[data-page]').forEach((button) => button.addEventListener('click', () => setPage(button.dataset.page)));
+  $$('[data-page]').forEach((button) => button.addEventListener('click', () => {
+    setPage(button.dataset.page);
+    setNavDockExpanded(false, false);
+    $('#nav-dock-trigger')?.focus({ preventScroll: true });
+  }));
+  const dock = $('#sidebar');
+  const dockTrigger = $('#nav-dock-trigger');
+  dockTrigger?.addEventListener('click', () => {
+    const willExpand = $('#app-shell')?.classList.contains('nav-dock-collapsed');
+    setNavDockExpanded(Boolean(willExpand));
+    if (willExpand) $('#sidebar .nav-link.active')?.focus({ preventScroll: true });
+  });
+  dock?.addEventListener('pointerenter', () => window.clearTimeout(navDockIdleTimer));
+  dock?.addEventListener('pointerleave', () => {
+    if (!$('#app-shell')?.classList.contains('nav-dock-collapsed')) setNavDockExpanded(true, true);
+  });
+  dock?.addEventListener('focusin', () => window.clearTimeout(navDockIdleTimer));
+  dock?.addEventListener('focusout', (event) => {
+    if (!dock.contains(event.relatedTarget) && !$('#app-shell')?.classList.contains('nav-dock-collapsed')) setNavDockExpanded(true, true);
+  });
+  window.addEventListener('scroll', () => {
+    const currentY = window.scrollY || 0;
+    if (currentY > navLastScrollY + 5 && currentY > 80) setNavDockExpanded(false, false);
+    navLastScrollY = currentY;
+  }, { passive: true });
+  window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !$('#app-shell')?.classList.contains('nav-dock-collapsed')) {
+      setNavDockExpanded(false, false);
+      dockTrigger?.focus({ preventScroll: true });
+    }
+  });
   $('#theme-button').addEventListener('click', cycleTheme);
   $('#logout-button').addEventListener('click', async () => {
     if (!activeUser) { showAuthScreen(); return; }

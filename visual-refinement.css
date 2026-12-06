@@ -1,0 +1,303 @@
+/* PERSONAL FINANCE — professional blue-green visual layer.
+   Loaded after the existing stylesheets so the app's layout/config stays untouched. */
+:root {
+  --glass-bg: rgba(255, 255, 255, .78);
+  --glass-strong: rgba(255, 255, 255, .93);
+  --glass-line: rgba(18, 105, 121, .16);
+  --glass-highlight: rgba(255, 255, 255, .78);
+  --dock-edge-a: #138F91;
+  --dock-edge-b: #287CA8;
+}
+
+:root[data-theme="dark"] {
+  --glass-bg: rgba(8, 17, 23, .88);
+  --glass-strong: rgba(10, 20, 27, .96);
+  --glass-line: rgba(55, 190, 190, .24);
+  --glass-highlight: rgba(125, 220, 220, .10);
+  --dock-edge-a: #27B7A9;
+  --dock-edge-b: #347FC0;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    --glass-bg: rgba(8, 17, 23, .88);
+    --glass-strong: rgba(10, 20, 27, .96);
+    --glass-line: rgba(55, 190, 190, .24);
+    --glass-highlight: rgba(125, 220, 220, .10);
+    --dock-edge-a: #27B7A9;
+    --dock-edge-b: #347FC0;
+  }
+
+  :root[data-theme="system"] .main-nav .nav-link.active {
+    color: #F4FFFF;
+    background: linear-gradient(115deg, #0C7479 0%, #155F86 100%);
+    border-color: rgba(92, 216, 211, .34);
+    box-shadow: 0 5px 18px rgba(13, 139, 148, .20), inset 0 1px 0 rgba(155,245,235,.16);
+  }
+
+  :root[data-theme="system"] .card,
+  :root[data-theme="system"] .table-card,
+  :root[data-theme="system"] .setting-card {
+    background: linear-gradient(145deg, #0B151B 0%, #091117 100%);
+    border-color: rgba(43, 143, 151, .30);
+    box-shadow: 0 12px 30px rgba(0,0,0,.27), inset 0 1px 0 rgba(116,218,217,.045);
+  }
+
+  :root[data-theme="system"] .home-hero {
+    background:
+      radial-gradient(circle at 82% 18%, rgba(59,190,184,.17), transparent 26%),
+      linear-gradient(118deg, #071A20 0%, #0A303B 55%, #0D4C56 100%);
+    border-color: rgba(65, 187, 184, .30);
+  }
+
+  :root[data-theme="system"] .btn-primary {
+    color: #F5FFFF;
+    background: linear-gradient(120deg, #0C7479, #155F86);
+  }
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(ellipse at 12% 5%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 35%),
+    radial-gradient(ellipse at 92% 35%, color-mix(in srgb, var(--success) 4%, transparent), transparent 34%),
+    var(--bg);
+  transition: background-color .32s ease, color .28s ease;
+}
+
+/* Calm theme transitions; avoid animating layout dimensions. */
+.topbar, .card, .panel, .sync-pill, .icon-button, .avatar-button,
+.select-control, .input-control, .form-input, .home-filter-row,
+.table-card, .setting-card {
+  transition: background-color .3s ease, color .25s ease, border-color .3s ease,
+    box-shadow .3s ease;
+}
+
+.topbar {
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--border) 74%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+}
+
+/* One centered floating pill for desktop and mobile. */
+.sidebar {
+  position: fixed !important;
+  inset: auto auto calc(16px + env(safe-area-inset-bottom)) 50% !important;
+  z-index: 1000 !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: min(94vw, 650px) !important;
+  max-width: 650px !important;
+  height: auto !important;
+  min-height: 66px;
+  margin: 0 !important;
+  padding: 7px !important;
+  transform: translate3d(-50%, 0, 0) !important;
+  overflow: visible;
+  border: 1px solid transparent !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--surface) 91%, transparent), color-mix(in srgb, var(--surface-muted) 90%, transparent)) padding-box,
+    linear-gradient(120deg, var(--dock-edge-a), var(--dock-edge-b), var(--dock-edge-a)) border-box !important;
+  box-shadow:
+    0 16px 38px color-mix(in srgb, #00151B 22%, transparent),
+    inset 0 1px 0 var(--glass-highlight),
+    inset 0 -1px 0 color-mix(in srgb, var(--primary) 12%, transparent) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(155%) !important;
+  backdrop-filter: blur(18px) saturate(155%) !important;
+  isolation: isolate;
+}
+
+.sidebar::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 1px 13% auto;
+  height: 1px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, transparent, var(--glass-highlight), transparent);
+  pointer-events: none;
+}
+
+.sidebar .brand,
+.sidebar .sidebar-caption,
+.sidebar .sidebar-bottom { display: none !important; }
+
+.main-nav {
+  display: flex !important;
+  width: 100%;
+  align-items: center;
+  justify-content: stretch;
+  gap: 5px;
+}
+
+.main-nav .nav-link {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 50px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-soft);
+  background: transparent;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  transition: transform .28s cubic-bezier(.2,.8,.2,1), color .22s ease,
+    background-color .25s ease, border-color .25s ease, box-shadow .25s ease;
+}
+
+.main-nav .nav-link svg {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.9;
+  transition: transform .3s cubic-bezier(.2,.9,.3,1), color .22s ease;
+}
+
+.main-nav .nav-link:hover {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary-soft) 74%, transparent);
+  transform: translateY(-1px);
+}
+
+.main-nav .nav-link:active { transform: scale(.965); }
+
+.main-nav .nav-link.active {
+  color: #F5FFFF;
+  background: linear-gradient(115deg, #087E89 0%, #176F98 100%);
+  border-color: color-mix(in srgb, #8DE9E2 28%, transparent);
+  box-shadow: 0 5px 16px rgba(8, 111, 135, .20), inset 0 1px 0 rgba(255,255,255,.24);
+}
+
+.main-nav .nav-link.active svg { color: #E9FFFF; transform: translateY(-1px); }
+:root[data-theme="dark"] .main-nav .nav-link.active {
+  color: #F4FFFF;
+  background: linear-gradient(115deg, #0C7479 0%, #155F86 100%);
+  border-color: rgba(92, 216, 211, .34);
+  box-shadow: 0 5px 18px rgba(13, 139, 148, .20), inset 0 1px 0 rgba(155,245,235,.16);
+}
+
+/* Content needs breathing room above the fixed navigation. */
+.content-area { padding-bottom: 150px; }
+
+/* Black canvas with restrained blue-green card edges in dark mode. */
+.card, .table-card, .setting-card {
+  border-color: color-mix(in srgb, var(--border) 85%, var(--primary) 15%);
+  box-shadow: 0 10px 28px color-mix(in srgb, #00161D 7%, transparent),
+    inset 0 1px 0 var(--glass-highlight);
+}
+
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .table-card,
+:root[data-theme="dark"] .setting-card {
+  background: linear-gradient(145deg, #0B151B 0%, #091117 100%);
+  border-color: rgba(43, 143, 151, .30);
+  box-shadow: 0 12px 30px rgba(0,0,0,.27), inset 0 1px 0 rgba(116,218,217,.045);
+}
+
+:root[data-theme="dark"] .card:hover,
+:root[data-theme="dark"] .table-card:hover,
+:root[data-theme="dark"] .setting-card:hover {
+  border-color: rgba(63, 190, 183, .48);
+  box-shadow: 0 14px 34px rgba(0,0,0,.34), 0 0 0 1px rgba(30,148,150,.08);
+}
+
+.home-hero {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(155,245,236,.18), transparent 25%),
+    linear-gradient(118deg, #0A4655 0%, #087F8C 52%, #167C91 100%);
+  border-color: rgba(122, 222, 221, .32);
+  box-shadow: 0 18px 42px rgba(5, 78, 94, .19), inset 0 1px 0 rgba(255,255,255,.24);
+}
+
+:root[data-theme="dark"] .home-hero {
+  background:
+    radial-gradient(circle at 82% 18%, rgba(59,190,184,.17), transparent 26%),
+    linear-gradient(118deg, #071A20 0%, #0A303B 55%, #0D4C56 100%);
+  border-color: rgba(65, 187, 184, .30);
+}
+
+.home-filter-row {
+  border-color: var(--glass-line);
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
+}
+
+.btn-primary {
+  color: #F5FFFF;
+  background: linear-gradient(120deg, #087F8D, #176F98);
+  box-shadow: 0 7px 18px rgba(8, 111, 135, .19), inset 0 1px 0 rgba(255,255,255,.2);
+}
+:root[data-theme="dark"] .btn-primary {
+  color: #F5FFFF;
+  background: linear-gradient(120deg, #0C7479, #155F86);
+}
+
+.icon-button:hover, .avatar-button:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+/* Smooth page entrance; GSAP enhances cards when available. */
+.page.active { animation: pf-page-enter .42s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes pf-page-enter {
+  from { opacity: 0; transform: translate3d(0, 9px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card, .table-card, .setting-card { transition: border-color .25s ease, box-shadow .28s ease, transform .28s ease; }
+  .stat-card:hover { transform: translateY(-2px); }
+}
+
+@media (max-width: 820px) {
+  .sidebar {
+    width: min(calc(100vw - 22px), 560px) !important;
+    min-height: 66px;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
+    padding: 6px !important;
+    border-radius: 999px !important;
+  }
+  .main-nav { gap: 3px; }
+  .main-nav .nav-link {
+    min-height: 53px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 5px 2px;
+    border-radius: 999px;
+    font-size: 8px;
+  }
+  .main-nav .nav-link svg { width: 18px; height: 18px; }
+  .content-area { padding-bottom: 134px !important; }
+}
+
+@media (max-width: 390px) {
+  .sidebar { width: calc(100vw - 16px) !important; }
+  .main-nav { gap: 2px; }
+  .main-nav .nav-link { min-height: 50px; font-size: 7px; }
+  .main-nav .nav-link svg { width: 17px; height: 17px; }
+  .content-area { padding-bottom: 126px !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

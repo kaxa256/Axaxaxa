@@ -25,8 +25,6 @@ let themeMode = (() => { try { return localStorage.getItem('personal-finance:the
 let syncTimer = null;
 let syncRunning = false;
 let syncAgain = false;
-let navDockIdleTimer = null;
-let navLastScrollY = window.scrollY || 0;
 let authRenderVersion = 0;
 
 // Cloud modules load only when needed. The auth screen is rendered immediately,
@@ -190,7 +188,7 @@ async function activateUser(user) {
   store = loadStore(userKey);
   $('#auth-screen').hidden = true;
   $('#app-shell').hidden = false;
-  setNavDockExpanded(true);
+  requestAnimationFrame(() => syncLiquidNavIndicator(true));
   setSyncStatus('pending');
   renderPage(currentPage);
   if (navigator.onLine && supabase) {
@@ -211,7 +209,7 @@ function startGuestMode() {
   store = loadStore('guest');
   $('#auth-screen').hidden = true;
   $('#app-shell').hidden = false;
-  setNavDockExpanded(true);
+  requestAnimationFrame(() => syncLiquidNavIndicator(true));
   setSyncStatus('local');
   renderPage('dashboard');
   toast('Mode lokal aktif. Data hanya berada di perangkat ini.');
@@ -351,6 +349,51 @@ function translateAuthError(error) {
   return error?.message || 'Terjadi kesalahan autentikasi.';
 }
 
+function syncLiquidNavIndicator(immediate = false) {
+  const nav = $('#main-nav');
+  const lens = $('#nav-liquid-indicator');
+  const activeLink = nav?.querySelector('.nav-link.active');
+  if (!nav || !lens || !activeLink || $('#app-shell')?.hidden) return;
+
+  const navRect = nav.getBoundingClientRect();
+  const linkRect = activeLink.getBoundingClientRect();
+  if (!navRect.width || !linkRect.width) return;
+
+  const x = linkRect.left - navRect.left - 3;
+  const y = linkRect.top - navRect.top - 2;
+  const width = linkRect.width + 6;
+  const height = linkRect.height + 4;
+  const hasGsap = Boolean(window.gsap && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  lens.classList.toggle('gsap-driven', hasGsap);
+
+  if (!lens.dataset.positioned || immediate) {
+    if (hasGsap) window.gsap.set(lens, { x, y, width, height, opacity: 1, scale: 1.025 });
+    else {
+      lens.style.width = `${width}px`;
+      lens.style.height = `${height}px`;
+      lens.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.025)`;
+      lens.style.opacity = '1';
+    }
+    lens.dataset.positioned = 'true';
+    return;
+  }
+
+  if (hasGsap) {
+    window.gsap.to(lens, {
+      x, y, width, height, opacity: 1,
+      scale: 1.025,
+      duration: .58,
+      ease: 'elastic.out(1, 0.72)',
+      overwrite: 'auto'
+    });
+  } else {
+    lens.style.width = `${width}px`;
+    lens.style.height = `${height}px`;
+    lens.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.025)`;
+    lens.style.opacity = '1';
+  }
+}
+
 function setPage(page) {
   if (!pageIds.includes(page)) return;
   const changed = currentPage !== page;
@@ -368,7 +411,13 @@ function setPage(page) {
     section.classList.toggle('active', active);
     if (active) section.dataset.transition = changed ? pageMotion[page] : 'none';
   });
-  $$('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
+  $$('#main-nav [data-page]').forEach((button) => {
+    const active = button.dataset.page === page;
+    button.classList.toggle('active', active);
+    if (active) button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  requestAnimationFrame(() => syncLiquidNavIndicator());
   const [eyebrow, title] = PAGE_META[page];
   $('#page-eyebrow').textContent = eyebrow;
   $('#page-title').textContent = page === 'dashboard' ? 'Home' : title;
@@ -1037,84 +1086,14 @@ async function handleRestoreFile(event) {
   }
 }
 
-function setNavDockExpanded(expanded, scheduleCollapse = true) {
-  const shell = $('#app-shell');
-  const nav = $('#main-nav');
-  const trigger = $('#nav-dock-trigger');
-  if (!shell || !nav || !trigger) return;
-
-  window.clearTimeout(navDockIdleTimer);
-  const isExpanded = Boolean(expanded);
-  const focusWasInsideNav = nav.contains(document.activeElement);
-  const focusWasOnTrigger = document.activeElement === trigger;
-
-  shell.classList.toggle('nav-dock-collapsed', !isExpanded);
-
-  // Exactly one control is rendered at a time. `hidden` prevents the toggle
-  // from keeping a wide flex area beside the navigation links.
-  if (isExpanded) {
-    nav.hidden = false;
-    nav.inert = false;
-    nav.removeAttribute('inert');
-    nav.setAttribute('aria-hidden', 'false');
-    trigger.hidden = true;
-    trigger.setAttribute('aria-expanded', 'true');
-    trigger.setAttribute('aria-label', 'Sembunyikan navigasi');
-    if (focusWasOnTrigger) {
-      (nav.querySelector('.nav-link.active') || nav.querySelector('.nav-link'))?.focus({ preventScroll: true });
-    }
-  } else {
-    // Reveal the compact trigger before hiding links and transferring focus.
-    trigger.hidden = false;
-    trigger.setAttribute('aria-expanded', 'false');
-    trigger.setAttribute('aria-label', 'Tampilkan navigasi');
-    nav.inert = true;
-    nav.setAttribute('inert', '');
-    nav.setAttribute('aria-hidden', 'true');
-    nav.hidden = true;
-    if (focusWasInsideNav) trigger.focus({ preventScroll: true });
-  }
-
-  if (isExpanded && scheduleCollapse) {
-    navDockIdleTimer = window.setTimeout(() => {
-      // Keep the dock open while a keyboard user is focused inside the menu.
-      const keyboardFocusInside = nav.contains(document.activeElement) &&
-        document.activeElement.matches(':focus-visible');
-      if (keyboardFocusInside) {
-        setNavDockExpanded(true, true);
-        return;
-      }
-      setNavDockExpanded(false, false);
-    }, 5200);
-  }
-}
-
 function bindGlobalEvents() {
-  $$('[data-page]').forEach((button) => button.addEventListener('click', () => {
+  $$('#main-nav [data-page]').forEach((button) => button.addEventListener('click', () => {
     setPage(button.dataset.page);
-    setNavDockExpanded(false, false);
   }));
 
-  const dockTrigger = $('#nav-dock-trigger');
-  dockTrigger?.addEventListener('click', () => {
-    const isCollapsed = $('#app-shell')?.classList.contains('nav-dock-collapsed');
-    setNavDockExpanded(Boolean(isCollapsed));
-  });
-
-  window.addEventListener('scroll', () => {
-    const currentY = window.scrollY || 0;
-    if (currentY > navLastScrollY + 5 && currentY > 64) {
-      setNavDockExpanded(false, false);
-    }
-    navLastScrollY = currentY;
+  window.addEventListener('resize', () => {
+    requestAnimationFrame(() => syncLiquidNavIndicator(true));
   }, { passive: true });
-
-  window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !$('#app-shell')?.classList.contains('nav-dock-collapsed')) {
-      setNavDockExpanded(false, false);
-      dockTrigger?.focus({ preventScroll: true });
-    }
-  });
   $('#theme-button').addEventListener('click', cycleTheme);
   $('#logout-button').addEventListener('click', async () => {
     if (!activeUser) { showAuthScreen(); return; }

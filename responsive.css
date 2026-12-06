@@ -10,10 +10,6 @@
   .topbar { height: 72px; padding-inline: 16px; }
   .topbar h1 { font-size: 20px; }
   .content-area { padding: 22px 16px 128px; }
-  .sidebar { width: min(calc(100vw - 24px), 620px) !important; }
-  .main-nav { gap: 4px; }
-  .main-nav .nav-link { min-height: 55px; flex-direction: column; gap: 4px; padding: 5px 3px; font-size: 8px; }
-  .main-nav .nav-link svg { width: 19px; height: 19px; }
   .home-hero { min-height: 205px; padding: 24px; }
   .home-hero-visual { width: 138px; }
   .home-stats { gap: 10px; }
@@ -44,11 +40,6 @@
   .home-stats .stat-value { font-size: 17px; }
   .home-net { align-items: flex-start; flex-direction: column; gap: 7px; }
   .settings-grid { grid-template-columns: 1fr; }
-  .sidebar { width: calc(100vw - 18px) !important; padding: 5px !important; }
-  .main-nav { gap: 2px; }
-  .main-nav .nav-link { min-height: 51px; font-size: 7.5px; }
-  .main-nav .nav-link svg { width: 18px; height: 18px; }
-  .nav-dock-trigger { width: 49px; height: 49px; }
   .auth-card { padding: 25px 19px; }
   .auth-footnote { max-width: 330px; }
   .dialog-grid { grid-template-columns: 1fr; gap: 0; }
@@ -61,7 +52,6 @@
   .topbar-title-wrap { max-width: 40%; }
   .topbar-actions { gap: 3px; }
   .icon-button, .avatar-button { width: 32px; height: 32px; }
-  .main-nav .nav-link { font-size: 6.8px; }
   .home-stats .stat-card { padding: 12px; }
   .home-stats .stat-value { font-size: 15px; }
 }

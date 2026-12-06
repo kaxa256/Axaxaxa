@@ -4,6 +4,25 @@
   .content-area { padding-inline: 26px; }
 }
 
+/* Touch devices use the browser compositor for native momentum and high-Hz scrolling. */
+@media (hover: none), (pointer: coarse) {
+  html, body {
+    scroll-behavior: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Keep the liquid pill glossy, but reduce the live backdrop repaint area on phones. */
+  .topbar {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  #app-shell .sidebar,
+  #app-shell #main-nav .nav-liquid-indicator {
+    -webkit-backdrop-filter: blur(9px) saturate(155%);
+    backdrop-filter: blur(9px) saturate(155%);
+  }
+  #app-shell #main-nav .nav-liquid-indicator::before { filter: none; }
+}
+
 /* Tablet and narrower: chart and activity panels stack instead of squeezing. */
 @media (max-width: 1024px) {
   .content-area { padding-inline: 22px; }

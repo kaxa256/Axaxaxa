@@ -30,23 +30,13 @@
 
 @media (max-width: 560px) {
   :root {
-    --floating-nav-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-    --floating-nav-height: 68px;
-    --floating-nav-collapsed-size: 54px;
+    --floating-nav-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    --floating-nav-height: 66px;
   }
-  #app-shell .sidebar { padding: 6px !important; }
+  #app-shell .sidebar { width: calc(100vw - 20px) !important; padding: 5px !important; }
   #app-shell #main-nav { gap: 2px; }
-  #app-shell #main-nav .nav-link { gap: 3px; padding-inline: 1px !important; font-size: clamp(7.5px, 2.35vw, 9px); }
+  #app-shell #main-nav .nav-link { gap: 3px; padding-inline: 1px !important; font-size: clamp(8px, 2.5vw, 9.5px); }
   #app-shell #main-nav .nav-link svg { width: 18px; height: 18px; }
-  #app-shell.nav-dock-collapsed .sidebar {
-    width: var(--floating-nav-collapsed-size) !important;
-    height: var(--floating-nav-collapsed-size) !important;
-    min-height: var(--floating-nav-collapsed-size) !important;
-  }
-  #app-shell.nav-dock-collapsed #nav-dock-trigger:not([hidden]) {
-    flex-basis: 46px; width: 46px; min-width: 46px; max-width: 46px;
-    height: 46px; min-height: 46px; max-height: 46px;
-  }
 
   .topbar { height: 66px; gap: 7px; padding-inline: 12px; }
   .topbar-actions { gap: 5px; }
@@ -103,9 +93,9 @@
 }
 
 @media (max-width: 380px) {
-  :root { --floating-nav-height: 64px; --floating-nav-collapsed-size: 52px; }
-  #app-shell .sidebar { padding: 5px !important; }
-  #app-shell #main-nav .nav-link { font-size: 7.2px; gap: 2px; }
+  :root { --floating-nav-height: 62px; }
+  #app-shell .sidebar { padding: 4px !important; }
+  #app-shell #main-nav .nav-link { font-size: clamp(8px, 2.4vw, 8.8px); gap: 2px; }
   #app-shell #main-nav .nav-link svg { width: 17px; height: 17px; }
   .topbar-title-wrap { max-width: 40%; }
   .topbar-actions { gap: 3px; }
@@ -118,5 +108,5 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
   #app-shell .sidebar, #app-shell #main-nav, #app-shell #main-nav .nav-link,
-  #app-shell #nav-dock-trigger { transition-duration: .01ms !important; }
+  #app-shell #main-nav .nav-liquid-indicator { transition-duration: .01ms !important; }
 }

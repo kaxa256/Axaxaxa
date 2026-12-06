@@ -783,3 +783,94 @@ button, .btn, .nav-link { font-weight: 750; }
   background: radial-gradient(circle at 78% 16%, rgba(169,204,112,.13), transparent 27%), linear-gradient(116deg, #030403 0%, #080D06 58%, #111A0B 100%);
   border-color: rgba(169,204,112,.24);
 }
+
+/* ================================================================
+   PERFORMANCE PATCH — retain Liquid Glass with a lighter compositor load
+   ================================================================ */
+/* Keep the glass effect, but avoid stacking very large blur radii on many
+   overlapping surfaces. The browser can still render at the display's
+   available refresh rate; CSS does not impose a 60 Hz cap. */
+.topbar,
+.sync-pill,
+.icon-button,
+.avatar-button,
+.card,
+.panel,
+.stat-card,
+.goal-item,
+.table-card,
+.table-toolbar,
+.home-filter-row,
+.sync-card,
+.auth-card {
+  -webkit-backdrop-filter: blur(10px) saturate(135%);
+  backdrop-filter: blur(10px) saturate(135%);
+}
+
+/* Keep the navigation recognizably glassy while reducing its blur cost. */
+.sidebar {
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+}
+
+/* Avoid expensive animated shadows and spring-like movement on every card. */
+.card,
+.stat-card,
+.icon-button,
+.avatar-button,
+.btn,
+.nav-link,
+.main-nav .nav-link,
+.main-nav .nav-link svg {
+  transition-property: transform, opacity, color, background-color, border-color;
+  transition-duration: .16s;
+  transition-timing-function: ease-out;
+}
+.card:hover,
+.stat-card:hover,
+.icon-button:hover,
+.avatar-button:hover,
+.main-nav .nav-link:hover {
+  box-shadow: var(--glass-shadow);
+}
+
+/* The decorative orbit was continuously animating despite not carrying
+   information. Keep its soft glow but make it static. */
+.auth-screen::before,
+.auth-screen::after {
+  animation: none !important;
+}
+
+/* Short, compositor-friendly page transitions. */
+.page { animation-duration: .18s; }
+.page.active[data-transition] {
+  animation-duration: .2s;
+  animation-timing-function: ease-out;
+}
+
+/* Prevent unnecessary icon filters and repeated bounce effects. */
+.main-nav .nav-link svg,
+.nav-link svg {
+  filter: none;
+  transition: transform .16s ease-out;
+}
+.main-nav .nav-link:active svg,
+.nav-link:active svg {
+  filter: none;
+  transform: scale(1.04);
+}
+.main-nav .nav-link.active svg {
+  animation: none !important;
+  filter: none;
+  transform: none;
+}
+
+/* Respect accessibility settings and avoid motion for users who opt out. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

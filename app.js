@@ -1039,29 +1039,45 @@ async function handleRestoreFile(event) {
 
 function setNavDockExpanded(expanded, scheduleCollapse = true) {
   const shell = $('#app-shell');
-  const sidebar = $('#sidebar');
   const nav = $('#main-nav');
   const trigger = $('#nav-dock-trigger');
-  if (!shell || !sidebar || !nav || !trigger) return;
+  if (!shell || !nav || !trigger) return;
 
   window.clearTimeout(navDockIdleTimer);
   const isExpanded = Boolean(expanded);
+  const focusWasInsideNav = nav.contains(document.activeElement);
+  const focusWasOnTrigger = document.activeElement === trigger;
 
-  // Only the links become inert. Reveal the collapsed toggle before moving focus to it.
   shell.classList.toggle('nav-dock-collapsed', !isExpanded);
-  if (!isExpanded && nav.contains(document.activeElement)) {
-    trigger.focus({ preventScroll: true });
+
+  // Exactly one control is rendered at a time. `hidden` prevents the toggle
+  // from keeping a wide flex area beside the navigation links.
+  if (isExpanded) {
+    nav.hidden = false;
+    nav.inert = false;
+    nav.removeAttribute('inert');
+    nav.setAttribute('aria-hidden', 'false');
+    trigger.hidden = true;
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-label', 'Sembunyikan navigasi');
+    if (focusWasOnTrigger) {
+      (nav.querySelector('.nav-link.active') || nav.querySelector('.nav-link'))?.focus({ preventScroll: true });
+    }
+  } else {
+    // Reveal the compact trigger before hiding links and transferring focus.
+    trigger.hidden = false;
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.setAttribute('aria-label', 'Tampilkan navigasi');
+    nav.inert = true;
+    nav.setAttribute('inert', '');
+    nav.setAttribute('aria-hidden', 'true');
+    nav.hidden = true;
+    if (focusWasInsideNav) trigger.focus({ preventScroll: true });
   }
-  nav.inert = !isExpanded;
-  nav.toggleAttribute('inert', !isExpanded);
-  nav.setAttribute('aria-hidden', String(!isExpanded));
-  trigger.setAttribute('aria-expanded', String(isExpanded));
-  trigger.setAttribute('aria-label', isExpanded ? 'Sembunyikan navigasi' : 'Tampilkan navigasi');
-  trigger.removeAttribute('title');
 
   if (isExpanded && scheduleCollapse) {
     navDockIdleTimer = window.setTimeout(() => {
-      // Do not close while a keyboard user is actively navigating the menu.
+      // Keep the dock open while a keyboard user is focused inside the menu.
       const keyboardFocusInside = nav.contains(document.activeElement) &&
         document.activeElement.matches(':focus-visible');
       if (keyboardFocusInside) {

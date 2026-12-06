@@ -260,18 +260,23 @@ function renderAuth(mode = 'login', notice = '') {
     && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   if (!canFlip) {
+    card.classList.remove('is-flipping');
     mountCardContent();
     return;
   }
 
   const renderVersion = ++authRenderVersion;
   card.getAnimations().forEach((animation) => animation.cancel());
+  card.classList.add('is-flipping');
+
+  // Keep the 3D turn, but animate only transform/opacity. Blur filters and
+  // backdrop-filter during rotation cause expensive repaints on mid-range phones.
   const flipOut = card.animate(
     [
-      { transform: 'perspective(1200px) rotateY(0deg) scale(1)', opacity: 1, filter: 'blur(0)' },
-      { transform: 'perspective(1200px) rotateY(88deg) scale(.97)', opacity: .24, filter: 'blur(3px)' }
+      { transform: 'perspective(900px) rotateY(0deg) scale(1)', opacity: 1 },
+      { transform: 'perspective(900px) rotateY(82deg) scale(.985)', opacity: .64 }
     ],
-    { duration: 235, easing: 'cubic-bezier(.68, 0, .82, .18)' }
+    { duration: 155, easing: 'cubic-bezier(.48, 0, .86, .38)' }
   );
 
   flipOut.onfinish = () => {
@@ -280,13 +285,16 @@ function renderAuth(mode = 'login', notice = '') {
     mountCardContent();
     const flipIn = card.animate(
       [
-        { transform: 'perspective(1200px) rotateY(-88deg) scale(.97)', opacity: .24, filter: 'blur(3px)' },
-        { transform: 'perspective(1200px) rotateY(0deg) scale(1)', opacity: 1, filter: 'blur(0)' }
+        { transform: 'perspective(900px) rotateY(-82deg) scale(.985)', opacity: .64 },
+        { transform: 'perspective(900px) rotateY(0deg) scale(1)', opacity: 1 }
       ],
-      { duration: 510, easing: 'cubic-bezier(.16, 1, .3, 1)' }
+      { duration: 245, easing: 'cubic-bezier(.16, 1, .3, 1)' }
     );
     flipIn.onfinish = () => {
-      if (renderVersion === authRenderVersion) flipIn.cancel();
+      if (renderVersion === authRenderVersion) {
+        flipIn.cancel();
+        card.classList.remove('is-flipping');
+      }
     };
   };
 }
@@ -1039,11 +1047,11 @@ function setNavDockExpanded(expanded, scheduleCollapse = true) {
   window.clearTimeout(navDockIdleTimer);
   const isExpanded = Boolean(expanded);
 
-  // Only the links become inert. The toggle stays inside the pill and remains tappable.
+  // Only the links become inert. Reveal the collapsed toggle before moving focus to it.
+  shell.classList.toggle('nav-dock-collapsed', !isExpanded);
   if (!isExpanded && nav.contains(document.activeElement)) {
     trigger.focus({ preventScroll: true });
   }
-  shell.classList.toggle('nav-dock-collapsed', !isExpanded);
   nav.inert = !isExpanded;
   nav.toggleAttribute('inert', !isExpanded);
   nav.setAttribute('aria-hidden', String(!isExpanded));

@@ -1032,30 +1032,36 @@ async function handleRestoreFile(event) {
 function setNavDockExpanded(expanded, scheduleCollapse = true) {
   const shell = $('#app-shell');
   const sidebar = $('#sidebar');
+  const nav = $('#main-nav');
   const trigger = $('#nav-dock-trigger');
-  if (!shell || !sidebar || !trigger) return;
+  if (!shell || !sidebar || !nav || !trigger) return;
 
   window.clearTimeout(navDockIdleTimer);
-  shell.classList.toggle('nav-dock-collapsed', !expanded);
-  sidebar.inert = !expanded;
-  sidebar.toggleAttribute('inert', !expanded);
-  sidebar.setAttribute('aria-hidden', String(!expanded));
-  trigger.setAttribute('aria-expanded', String(expanded));
-  // Keep the control accessible without a native title tooltip covering the dock on mobile.
-  const label = expanded ? 'Tutup navigasi' : 'Buka navigasi';
-  trigger.setAttribute('aria-label', label);
+  const isExpanded = Boolean(expanded);
+
+  // Only the links become inert. The toggle stays inside the pill and remains tappable.
+  if (!isExpanded && nav.contains(document.activeElement)) {
+    trigger.focus({ preventScroll: true });
+  }
+  shell.classList.toggle('nav-dock-collapsed', !isExpanded);
+  nav.inert = !isExpanded;
+  nav.toggleAttribute('inert', !isExpanded);
+  nav.setAttribute('aria-hidden', String(!isExpanded));
+  trigger.setAttribute('aria-expanded', String(isExpanded));
+  trigger.setAttribute('aria-label', isExpanded ? 'Sembunyikan navigasi' : 'Tampilkan navigasi');
   trigger.removeAttribute('title');
 
-  if (expanded && scheduleCollapse) {
+  if (isExpanded && scheduleCollapse) {
     navDockIdleTimer = window.setTimeout(() => {
-      const pointerInside = sidebar.matches(':hover');
-      const focusInside = sidebar.contains(document.activeElement);
-      if (pointerInside || focusInside) {
+      // Do not close while a keyboard user is actively navigating the menu.
+      const keyboardFocusInside = nav.contains(document.activeElement) &&
+        document.activeElement.matches(':focus-visible');
+      if (keyboardFocusInside) {
         setNavDockExpanded(true, true);
         return;
       }
       setNavDockExpanded(false, false);
-    }, 6800);
+    }, 5200);
   }
 }
 
@@ -1064,26 +1070,21 @@ function bindGlobalEvents() {
     setPage(button.dataset.page);
     setNavDockExpanded(false, false);
   }));
-  const dock = $('#sidebar');
+
   const dockTrigger = $('#nav-dock-trigger');
   dockTrigger?.addEventListener('click', () => {
-    const willExpand = $('#app-shell')?.classList.contains('nav-dock-collapsed');
-    setNavDockExpanded(Boolean(willExpand));
-    if (willExpand) $('#sidebar .nav-link.active')?.focus({ preventScroll: true });
+    const isCollapsed = $('#app-shell')?.classList.contains('nav-dock-collapsed');
+    setNavDockExpanded(Boolean(isCollapsed));
   });
-  dock?.addEventListener('pointerenter', () => window.clearTimeout(navDockIdleTimer));
-  dock?.addEventListener('pointerleave', () => {
-    if (!$('#app-shell')?.classList.contains('nav-dock-collapsed')) setNavDockExpanded(true, true);
-  });
-  dock?.addEventListener('focusin', () => window.clearTimeout(navDockIdleTimer));
-  dock?.addEventListener('focusout', (event) => {
-    if (!dock.contains(event.relatedTarget) && !$('#app-shell')?.classList.contains('nav-dock-collapsed')) setNavDockExpanded(true, true);
-  });
+
   window.addEventListener('scroll', () => {
     const currentY = window.scrollY || 0;
-    if (currentY > navLastScrollY + 5 && currentY > 80) setNavDockExpanded(false, false);
+    if (currentY > navLastScrollY + 5 && currentY > 64) {
+      setNavDockExpanded(false, false);
+    }
     navLastScrollY = currentY;
   }, { passive: true });
+
   window.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && !$('#app-shell')?.classList.contains('nav-dock-collapsed')) {
       setNavDockExpanded(false, false);

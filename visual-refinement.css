@@ -173,7 +173,7 @@ body {
 
 /* App frame and top bar. */
 .app-shell { min-height: 100vh; isolation: isolate; }
-.main-area { min-height: 100vh; margin-left: 0 !important; }
+.main-area { min-height: 100vh; }
 .topbar {
   position: sticky;
   top: 0;
@@ -233,7 +233,7 @@ body {
 .btn-primary:hover { box-shadow: 0 12px 24px color-mix(in srgb, var(--primary) 23%, transparent); }
 .select-control, .input-control, .form-input { border-color: var(--glass-line); }
 
-/* Floating navigation styles are isolated in floating-nav.css. */
+/* Floating liquid-pill navigation styles live in style.css as the single source of truth. */
 
 /* Centered Home overview; the other sections retain their task-oriented layout. */
 #page-dashboard { width: min(100%, 1120px); margin-inline: auto; }

@@ -1041,9 +1041,10 @@ function setNavDockExpanded(expanded, scheduleCollapse = true) {
   sidebar.toggleAttribute('inert', !expanded);
   sidebar.setAttribute('aria-hidden', String(!expanded));
   trigger.setAttribute('aria-expanded', String(expanded));
-  const label = expanded ? 'Navigasi terbuka' : 'Buka navigasi';
+  // Keep the control accessible without a native title tooltip covering the dock on mobile.
+  const label = expanded ? 'Tutup navigasi' : 'Buka navigasi';
   trigger.setAttribute('aria-label', label);
-  trigger.title = label;
+  trigger.removeAttribute('title');
 
   if (expanded && scheduleCollapse) {
     navDockIdleTimer = window.setTimeout(() => {
@@ -1062,7 +1063,6 @@ function bindGlobalEvents() {
   $$('[data-page]').forEach((button) => button.addEventListener('click', () => {
     setPage(button.dataset.page);
     setNavDockExpanded(false, false);
-    $('#nav-dock-trigger')?.focus({ preventScroll: true });
   }));
   const dock = $('#sidebar');
   const dockTrigger = $('#nav-dock-trigger');
